@@ -1,0 +1,4 @@
+graph,builder,params,avg_out_degree,max_out_degree,entry_point,reachable_from_entry,build_minutes,threads
+hnsw,faiss IndexHNSWFlat 1.16.1,"{""M"": 16, ""efConstruction"": 500}",23.99,32,118295,0.999997,5.4,8
+vamana,DiskANN build_memory_index (cpp_main 78256bbab4),"{""R"": 64, ""L"": 125, ""alpha"": 1.2}",47.3,64,123742,1.0,2.4,8
+nsg,efanna_graph test_nndescent 6d741ad44a + nsg test_nsg_index 5ec8fadf6a,"{""K"": 200, ""L_knn"": 200, ""iters"": 10, ""S"": 10, ""R_knn"": 100, ""L"": 40, ""R"": 50, ""C"": 500}",29.21,50,123742,1.0,5.6,8
