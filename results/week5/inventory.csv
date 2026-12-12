@@ -1,0 +1,16 @@
+ds,k,graph,trace_val,trace_cal,trace_test,baselines,li_budget,lgbm_retarget,darth_recall,lgbm_gain,teacher,mlp_sup,mlp_distilled
+sift,1,hnsw,True,True,True,fixed_width,-,-,-,-,-,-,-
+sift,1,vamana,True,True,True,fixed_width,-,-,-,-,-,-,-
+sift,1,nsg,True,True,True,fixed_width,-,-,-,-,-,-,-
+sift,10,hnsw,True,True,True,fixed_width,-,-,-,-,-,-,-
+sift,10,vamana,True,True,True,fixed_width,-,-,-,-,-,-,-
+sift,10,nsg,True,True,True,fixed_width,-,-,-,-,-,-,-
+sift,100,hnsw,True,True,True,fixed_width,"in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer"
+sift,100,vamana,True,True,True,fixed_width,"in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer"
+sift,100,nsg,True,True,True,fixed_width,"in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer","in,pooled,xfer"
+gist,100,hnsw,False,False,False,-,-,-,-,-,-,-,-
+gist,100,vamana,False,False,False,-,-,-,-,-,-,-,-
+gist,100,nsg,False,False,False,-,-,-,-,-,-,-,-
+gist,1,hnsw,False,False,False,-,-,-,-,-,-,-,-
+gist,1,vamana,False,False,False,-,-,-,-,-,-,-,-
+gist,1,nsg,False,False,False,-,-,-,-,-,-,-,-
