@@ -1,0 +1,13 @@
+graph,split,queries,checkpoints,ckpt_per_query,cap,frac_exhausted,final_recall,mean_final_ndis,has_disc,issues
+hnsw,train,71984,4595424,63.8,8192,0.0171,0.9978,8178.4,True,ok
+hnsw,val,9000,574548,63.8,8192,0.0166,0.9977,8178.1,True,ok
+hnsw,cal,8931,570097,63.8,8192,0.0176,0.9978,8177.5,True,ok
+hnsw,test,10000,638155,63.8,8192,0.0193,0.9979,8175.4,True,ok
+vamana,train,71984,4605773,64.0,8192,0.0045,0.9979,8201.0,True,ok
+vamana,val,9000,575811,64.0,8192,0.005,0.9979,8200.5,True,ok
+vamana,cal,8931,571415,64.0,8192,0.0046,0.998,8200.6,True,ok
+vamana,test,10000,639799,64.0,8192,0.0046,0.9979,8200.4,True,ok
+nsg,train,71984,4592336,63.8,8192,0.019,0.9981,8175.4,True,ok
+nsg,val,9000,574173,63.8,8192,0.0183,0.998,8175.4,True,ok
+nsg,cal,8931,569711,63.8,8192,0.0194,0.9981,8174.8,True,ok
+nsg,test,10000,637678,63.8,8192,0.0211,0.9982,8171.9,True,ok
