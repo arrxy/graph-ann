@@ -1,0 +1,29 @@
+{
+ "mlp_distilled_cpp": {
+  "rows": 20000,
+  "passes": 20,
+  "max_abs_err": 4.768e-07,
+  "ns_mean": 1152.78,
+  "ns_median": 1150.92,
+  "ns_p95": 1172.89
+ },
+ "mlp_sup_cpp": {
+  "rows": 20000,
+  "passes": 20,
+  "max_abs_err": 5.662e-07,
+  "ns_mean": 1081.26,
+  "ns_median": 1079.55,
+  "ns_p95": 1089.3
+ },
+ "mlp_distilled_torch": {
+  "ns_mean": 46785.658421052634,
+  "ns_median": 45862.0,
+  "ns_p95": 54236.25
+ },
+ "teacher_torch": {
+  "ns_mean": 1273348.8544444444,
+  "ns_median": 1265200.5,
+  "ns_p95": 1330901.8
+ },
+ "cpu": "Model name:                              Intel(R) Xeon(R) CPU @ 2.20GHz"
+}
