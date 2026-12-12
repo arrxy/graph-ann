@@ -138,3 +138,7 @@ This project replicates and extends:
 
 Their code is at [efficient/faiss-learned-termination](https://github.com/efficient/faiss-learned-termination).
 The SIFT1M and GIST1M datasets are from the [TexMex corpus](http://corpus-texmex.irisa.fr/) (Jégou et al., 2011).
+
+## License
+
+[MIT](LICENSE), the same license as the Hugging Face model release.
