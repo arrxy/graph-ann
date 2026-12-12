@@ -3,5 +3,7 @@
  "B. transfer": 96.5,
  "C. oracle": 1.1,
  "E. live latency": 901.6,
- "E. hypothesis tests": 17.3
+ "E. hypothesis tests": 17.3,
+ "G. hybrid calibration": 30.5,
+ "G. lean live latency": 1103.2
 }
