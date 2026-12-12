@@ -107,12 +107,12 @@
     ],
     "sift/k100/nsg": [
       0.0,
-      0.22520846923614124,
+      0.22520846923614118,
       "fit to fixed-width timings"
     ],
     "sift/k100/vamana": [
       0.0,
-      0.23018425582845212,
+      0.23018425582845203,
       "fit to fixed-width timings"
     ]
   },
@@ -122,12 +122,14 @@
     "B. transfer": 96.5,
     "C. oracle": 1.1,
     "E. live latency": 901.6,
-    "E. hypothesis tests": 17.3
+    "E. hypothesis tests": 17.3,
+    "G. hybrid calibration": 30.5,
+    "G. lean live latency": 1103.2
   },
   "cpu": "Model name:                              Intel(R) Xeon(R) CPU @ 2.20GHz",
-  "cores": 12,
+  "cores": 8,
   "python": "3.13.18",
   "numpy": "2.4.6",
   "pandas": "2.2.3",
-  "finished": "2026-12-12 19:45:33"
+  "finished": "2026-12-12 20:28:20"
 }
