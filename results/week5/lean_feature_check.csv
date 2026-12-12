@@ -1,0 +1,4 @@
+ds,k,graph,checkpoints,max_abs_diff
+sift,100,hnsw,31948,0.0
+sift,100,vamana,32000,0.0
+sift,100,nsg,31925,0.0
