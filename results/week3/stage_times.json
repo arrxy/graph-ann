@@ -1,0 +1,11 @@
+{
+  "1_setup": 15.2,
+  "2_week1_artifacts": 4.1,
+  "3_gtrace_compile": 12.0,
+  "4_builders": 129.1,
+  "5a_hnsw": 17.1,
+  "5b_vamana": 159.5,
+  "5c_nsg": 341.3,
+  "6_fixed_width": 1096.5,
+  "7_traces": 368.4
+}
