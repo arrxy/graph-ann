@@ -1,0 +1,133 @@
+{
+  "smoke": false,
+  "datasets": [
+    "sift",
+    "gist"
+  ],
+  "graphs": [
+    "hnsw",
+    "vamana",
+    "nsg"
+  ],
+  "ks": {
+    "sift": [
+      1,
+      10,
+      100
+    ],
+    "gist": [
+      100,
+      1
+    ]
+  },
+  "targets": [
+    0.95,
+    0.99
+  ],
+  "primary": [
+    "sift",
+    100,
+    0.95
+  ],
+  "live_scope": {
+    "sift": [
+      100
+    ],
+    "gist": [
+      100
+    ]
+  },
+  "live_graphs": true,
+  "smoke_latency": false,
+  "repeats": 5,
+  "warmup": 100,
+  "costs": {
+    "sift": {
+      "feature_us": 0.4,
+      "model_us": {
+        "li_budget": 2.0,
+        "lgbm_retarget": 2.0,
+        "darth_recall": 2.0,
+        "lgbm_gain": 2.0,
+        "teacher": 120.0,
+        "mlp_sup": 1.14274,
+        "mlp_distilled": 1.1572200000000001
+      },
+      "source": "MLP: week-4 C++ timing; others: default estimate"
+    },
+    "gist": {
+      "feature_us": 0.4,
+      "model_us": {
+        "li_budget": 2.0,
+        "lgbm_retarget": 2.0,
+        "darth_recall": 2.0,
+        "lgbm_gain": 2.0,
+        "teacher": 120.0,
+        "mlp_sup": 0.3,
+        "mlp_distilled": 0.3
+      },
+      "source": "default estimate"
+    }
+  },
+  "dist_cost": {
+    "sift/k1/hnsw": [
+      0.0,
+      0.20697468740356167,
+      "fit to fixed-width timings"
+    ],
+    "sift/k1/nsg": [
+      0.0,
+      0.216019507609843,
+      "fit to fixed-width timings"
+    ],
+    "sift/k1/vamana": [
+      0.0,
+      0.21736347622988325,
+      "fit to fixed-width timings"
+    ],
+    "sift/k10/hnsw": [
+      0.0,
+      0.20697468740356167,
+      "fit to fixed-width timings"
+    ],
+    "sift/k10/nsg": [
+      0.0,
+      0.216019507609843,
+      "fit to fixed-width timings"
+    ],
+    "sift/k10/vamana": [
+      0.0,
+      0.21736347622988325,
+      "fit to fixed-width timings"
+    ],
+    "sift/k100/hnsw": [
+      0.0,
+      0.21607366099835873,
+      "fit to fixed-width timings"
+    ],
+    "sift/k100/nsg": [
+      0.0,
+      0.22520846923614124,
+      "fit to fixed-width timings"
+    ],
+    "sift/k100/vamana": [
+      0.0,
+      0.23018425582845212,
+      "fit to fixed-width timings"
+    ]
+  },
+  "inputs_present": 9,
+  "stage_times_s": {
+    "A. operating points": 88.0,
+    "B. transfer": 96.5,
+    "C. oracle": 1.1,
+    "E. live latency": 901.6,
+    "E. hypothesis tests": 17.3
+  },
+  "cpu": "Model name:                              Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "cores": 12,
+  "python": "3.13.18",
+  "numpy": "2.4.6",
+  "pandas": "2.2.3",
+  "finished": "2026-12-12 19:45:33"
+}
