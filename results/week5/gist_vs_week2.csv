@@ -1,0 +1,15 @@
+source,protocol,k,graph,target,method,recall,latency_ms,fixed_latency_ms,latency_reduction_%,paper_reduction_%
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.95,Li et al. full-feature model,0.95,2.6316390329992374,3.443455879997168,23.327051153177663,17.57437070938216
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.96,Li et al. full-feature model,0.96,3.301208222997661,4.0410942998003065,18.178647015016868,21.634241245136188
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.97,Li et al. full-feature model,0.97,3.5210394717987583,4.95718349439735,28.95887485093481,30.009177118384837
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.98,Li et al. full-feature model,0.98,4.2810615988003065,6.701759433798907,36.12019927858594,39.10355486862442
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.99,Li et al. full-feature model,0.99,7.476563990599561,11.21800724419877,33.267800574507426,43.105158730158735
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.999,Li et al. full-feature model,0.999,85.70309041249902,222.77354742699995,61.52594880783104,83.27958827801973
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.95,Li et al. full-feature model,0.95,2.7693397372010624,3.443455879997168,19.32710326837393,17.57437070938216
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.96,Li et al. full-feature model,0.96,3.1379242812041865,4.0410942998003065,22.27500008126306,21.634241245136188
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.97,Li et al. full-feature model,0.97,3.435383247598565,4.95718349439735,30.719307472672376,30.009177118384837
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.98,Li et al. full-feature model,0.98,4.196789109599058,6.701759433798907,37.27862926244524,39.10355486862442
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.99,Li et al. full-feature model,0.99,7.056030915401925,11.21800724419877,37.17004182403906,43.105158730158735
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.999,Li et al. full-feature model,0.999,82.87843749600029,222.77354742699995,62.78927940538017,83.27958827801973
+"week 2 (li2020 graph, Li et al. fork)",held-out (tuned on calibration),1,hnsw,0.95,Li et al. full-feature model,0.958,3.0621259283975637,3.779324725001197,18.913194898863058,17.57437070938216
+"week 2 (li2020 graph, Li et al. fork)",held-out (tuned on calibration),1,hnsw,0.99,Li et al. full-feature model,0.994,11.83007431579872,15.78722074999805,25.08254293228031,43.105158730158735
