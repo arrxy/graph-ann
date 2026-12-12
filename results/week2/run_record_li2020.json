@@ -1,0 +1,73 @@
+{
+  "graph": "li2020",
+  "graph_info": {
+    "ntotal": 1000000,
+    "d": 960,
+    "efConstruction": 500,
+    "max_level": 5,
+    "entry_point": 118295,
+    "vectors_match_base": true,
+    "graph": "li2020"
+  },
+  "thresholds": {
+    "thresholds": {
+      "p50": 399,
+      "p60": 572,
+      "p70": 831,
+      "p80": 1301,
+      "p90": 2568
+    },
+    "missing_of_probe": 20,
+    "n_probe": 10000,
+    "li2020_thresholds": [
+      381,
+      554,
+      801,
+      1260,
+      2441
+    ]
+  },
+  "main_threshold": 1301,
+  "models": {
+    "full_t399": {
+      "threshold": 399,
+      "pred_max": 696227
+    },
+    "full_t572": {
+      "threshold": 572,
+      "pred_max": 696227
+    },
+    "full_t831": {
+      "threshold": 831,
+      "pred_max": 696227
+    },
+    "full_t1301": {
+      "threshold": 1301,
+      "pred_max": 696227
+    },
+    "full_t2568": {
+      "threshold": 2568,
+      "pred_max": 696227
+    },
+    "query_only": {
+      "threshold": 100,
+      "pred_max": 696227
+    },
+    "full_t1301_heldout": {
+      "threshold": 1301,
+      "pred_max": 696227
+    }
+  },
+  "cpu": "Model name:                              AMD EPYC 7B12",
+  "cores": 8,
+  "python": "3.13.18",
+  "lightgbm_train": "4.6.0",
+  "fork_build": {
+    "repo": "https://github.com/efficient/faiss-learned-termination",
+    "commit": "ec2e252e1a316f5a3cb2e108082507ccbfa29ed1",
+    "python": "3.13.18",
+    "numpy": "2.4.6"
+  },
+  "timing": "1 thread, batch 1, k=100, warm-up 100 queries, 5 interleaved shuffled repeats (2 at 0.999)",
+  "finished": "2026-12-12 13:51:21"
+}
