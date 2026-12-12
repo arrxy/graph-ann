@@ -1,0 +1,7 @@
+{
+  "test_same_tied_set": 1.0,
+  "test_our_top1_in_their_set": 1.0,
+  "learn50k_same_tied_set": 0.9999599815915321,
+  "learn50k_our_top1_in_their_set": 0.9999599815915321,
+  "test_queries_with_tied_nn": 0.014
+}
