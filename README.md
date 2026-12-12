@@ -1,19 +1,144 @@
-# graph-ann
+# Learned Early Stopping for Graph ANN Search
 
-## Week 3: graphs and traces (`week3_graphs_traces.ipynb`)
+Graph indexes such as HNSW, Vamana and NSG search every query with the same beam width, although some queries
+need far less work than others. This project asks whether a small learned model, consulted during the search, can
+decide **when to stop** each query and save work at the same recall.
 
-Builds Vamana (DiskANN `cpp_main`, in-memory) and NSG (efanna NN-Descent kNN graph + NSG reference code) on SIFT1M next to the week-1 HNSW index, runs a shared instrumented best-first traversal (`src/gtrace.cpp`, pybind11) over all three, and writes:
+It is the course project for NYU CS-GY 6913 (Web Search Engines) and has two parts:
 
-- `indexes/week3_csr/sift_{hnsw,vamana,nsg}.npz` CSR graphs (+ `.json` build metadata)
-- `traces/week3/sift/{graph}/k{k}/{split}.npz` checkpoint traces (24 features every 128 base-layer evals, `n_hit`, exact discovery times `disc`), `.json` metadata alongside
-- `traces/week3/sift/{graph}/fixed_width/{split}.npz` per-query fixed-width sweeps
-- `results/week3/` tables and 300-dpi PNG + PDF figures
+1. **Replication** of Li et al., *Improving Approximate Nearest Neighbor Search through Learned Adaptive Early
+   Termination* (SIGMOD 2020), on GIST1M with the authors' own index and code.
+2. **Extension** to three graphs (HNSW, Vamana, NSG) on SIFT1M at top-100, with a stopping rule that predicts the
+   *future gain* of continuing the search. A Transformer teacher is distilled into a 1,362-parameter MLP that runs
+   in C++ in about 1.1 µs per call.
 
-The notebook is generated: edit `src/` or `tools/build_week3_notebook.py`, then run `python tools/build_week3_notebook.py`. Local tests: `python tests/test_gtrace.py --bins DIR` (DIR holds the three builder binaries).
+📄 **Report:** [`report/main.pdf`](report/main.pdf) &nbsp;·&nbsp;
+🤗 **Model weights:** [ar10067/graph-ann-learned-stopping](https://huggingface.co/ar10067/graph-ann-learned-stopping)
 
-## Hugging Face release
+## Key results
 
-The week-4 stopping models (weights, configs, frozen thresholds) are published at
-<https://huggingface.co/ar10067/graph-ann-learned-stopping>. `hf/README.md` is the model card, `hf/modeling.py`
-loads the PyTorch models, and `tools/publish_hf.py` uploads from Drive (run it in Colab after mounting Drive and
-`huggingface_hub.notebook_login()`; add `--dry-run` to list the files first). Prediction arrays are not uploaded.
+Every number below comes from the CSV files in [`results/`](results/) and matches the report.
+
+**The Li et al. replication works.** On the official 1,000 GIST1M queries, learned early termination cuts mean
+single-query latency by **23% at recall@1 0.95 and 33% at 0.99** (paper: 18% and 43%). The fixed `efSearch`
+values reaching each target and the released model's tuned multipliers are identical to the authors' scripts.
+Under a stricter held-out protocol (tuned on calibration queries, run once on test) the cuts are 19% and 25%.
+At 0.999 the speedup is 62%, but only 8% fewer distance evaluations: most of it comes from Faiss's linear-time
+candidate queue at very large `efSearch`, not from stopping earlier. Details: [`results/week2/`](results/week2/README.md).
+
+<p align="center">
+  <img src="results/week2/gist_hnsw_latency_vs_recall.png" width="560" alt="GIST1M HNSW latency at recall@1 targets: fixed efSearch vs learned termination, with the paper's numbers dotted">
+</p>
+
+**At top-100 on SIFT1M, learned stopping saves a little work, and not yet any time.**
+
+- At a matched recall@100 of 0.99, the future-gain rules use **5–9% fewer distance evaluations** than a fixed-width
+  beam (8% HNSW, 5% Vamana, 9% NSG), and are within 7–9% of a per-query oracle. The headroom is small.
+- Bigger savings at the 0.95 target (up to 42% on Vamana) are mostly an artifact of the fixed beam's floor
+  `L ≥ k`, which makes it overshoot to 0.98–0.99 recall.
+- **Distillation gives no measurable gain.** The distilled and label-only MLPs have the same error, work and
+  latency. Transformer, MLP and LightGBM future-gain models are all within 1–3% of each other.
+- **The original top-1 budget is the weakest learned rule at top-100**: up to 1.9× the work of a fixed beam.
+  Retargeting the same model to a top-100 label fixes most of that.
+- **Models transfer across graphs; thresholds do not.** A model trained on two graphs works on the third once its
+  threshold is recalibrated on a few thousand of that graph's queries, at 0–4% more work than an in-domain model.
+- **Live CPU latency is not faster yet.** In our C++ traversal the MLP rule ran at 0.56–0.83× the speed of fixed
+  width, and 0.70–1.06× with a leaner feature observer: tracking features costs more per evaluation than the
+  evaluations saved.
+
+<p align="center">
+  <img src="docs/img/frontier_k100.png" width="900" alt="SIFT1M k=100 recall@100 against distance evaluations for each stopping rule on HNSW, Vamana and NSG">
+</p>
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| [`graph_ann.ipynb`](graph_ann.ipynb) | Week 1: data download, query splits, exact ground truth, Li et al. Faiss fork build, SIFT1M HNSW baseline |
+| [`week2_li_replication.ipynb`](week2_li_replication.ipynb) | Week 2: Li et al. replication on GIST1M HNSW |
+| [`week3_graphs_traces.ipynb`](week3_graphs_traces.ipynb) | Week 3: Vamana and NSG builds, shared instrumented traversal, fixed-width baselines, checkpoint traces |
+| [`week4_models.ipynb`](week4_models.ipynb) | Week 4: Transformer teacher, MLP students, LightGBM baselines, threshold calibration |
+| [`week5_evaluation.ipynb`](week5_evaluation.ipynb) | Week 5: held-out evaluation, cross-graph transfer, oracle gap, live CPU latency |
+| [`src/`](src/) | C++ traversal (`gtrace.cpp`, pybind11), C++ MLP inference (`mlp_student.hpp`, `mlp_bench.cpp`), graph I/O |
+| [`annlib/`](annlib/) | Python helpers for reading traces |
+| [`results/`](results/) | Every table (CSV/JSON) and figure (PNG + PDF) the notebooks produced, by week |
+| [`report/`](report/) | LaTeX report, `make_assets.py` (builds its tables from `results/`), compiled `main.pdf` |
+| [`hf/`](hf/), [`tools/publish_hf.py`](tools/publish_hf.py) | Hugging Face model card, PyTorch loaders and upload script |
+| [`docs/`](docs/) | Trace format ([`trace_schema.md`](docs/trace_schema.md)) and week-4 model outputs ([`week4_models.md`](docs/week4_models.md)) |
+| [`tests/`](tests/) | Tests for the traversal and the trace reader |
+
+## Running the notebooks
+
+Everything runs on Google Colab and keeps its data, indexes, traces and models in Google Drive under
+`MyDrive/ann_project/`. Each notebook is idempotent: a stage skips itself when its outputs are already on Drive,
+so **Runtime → Run all** is always safe and an interrupted run resumes where it stopped.
+
+The **first code cell only mounts Google Drive**. Run it, approve the sign-in prompt, then run the rest.
+Run the notebooks in order, since each reads what the previous ones wrote.
+
+| Notebook | Open | Runtime | Notes |
+|---|---|---|---|
+| Week 1 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arrxy/graph-ann/blob/main/graph_ann.ipynb) | T4 GPU for ground truth, CPU High-RAM for the HNSW build | Downloads SIFT1M and GIST1M (~30 min first time) |
+| Week 2 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arrxy/graph-ann/blob/main/week2_li_replication.ipynb) | CPU High-RAM | Uses the Faiss 1.5.2 fork built in week 1 and the authors' GIST1M index |
+| Week 3 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arrxy/graph-ann/blob/main/week3_graphs_traces.ipynb) | CPU High-RAM | Builds Vamana and NSG, writes traces for every split and graph |
+| Week 4 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arrxy/graph-ann/blob/main/week4_models.ipynb) | T4 GPU (High-RAM for transfer) | Trains with batch 2048 and lr 3e-3. Pooled models take ~2.5–4 h; `RUN_TRANSFER = True` adds ~8–12 h |
+| Week 5 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arrxy/graph-ann/blob/main/week5_evaluation.ipynb) | CPU High-RAM | Compiles the live-timing extension; no GPU needed |
+
+Outside Colab, each notebook uses `$ANN_ROOT` instead of Drive, and the `W3_SMOKE=1`, `W4_SMOKE=1` and
+`W5_SMOKE=1` switches run it end to end on small synthetic data.
+
+The week-3 notebook is generated: edit `src/` or `tools/build_week3_notebook.py`, then run
+`python tools/build_week3_notebook.py`. Local traversal tests: `python tests/test_gtrace.py --bins DIR`, where `DIR`
+holds the three graph builder binaries.
+
+### Rebuilding the report
+
+```bash
+pip install pandas matplotlib
+python report/make_assets.py           # tables and the frontier figure, from results/
+cd report && pdflatex main && bibtex main && pdflatex main && pdflatex main
+```
+
+## Pretrained models
+
+The week-4 stopping models (Transformer teacher, distilled and supervised MLPs with their C++ `mlp.bin` exports,
+LightGBM models, feature normalisation and the frozen calibration thresholds) are on Hugging Face at
+[ar10067/graph-ann-learned-stopping](https://huggingface.co/ar10067/graph-ann-learned-stopping).
+[`hf/modeling.py`](hf/modeling.py) loads the PyTorch models. To re-upload from Drive, run
+`python tools/publish_hf.py --dry-run` in Colab after mounting Drive and `huggingface_hub.notebook_login()`, then
+without `--dry-run`. Prediction arrays are not uploaded.
+
+## Limitations
+
+- The neural and cross-graph study ran on **SIFT1M only**. GIST1M results are the week-2 HNSW top-1 replication.
+- **One seed (17) and k = 100 only** for the learned models; k = 1 and k = 10 have non-learned baselines only.
+- Calibrated learned rules land **up to 0.0011 below** their mean-recall targets on test, which counts as a miss
+  under the pre-registered rule.
+- Work, oracle and transfer results **replay rules on traces**. Replay matches live search for the wide beam, but a
+  model trained on wide-beam features stops too early inside a narrow beam (the hybrid rule misses 0.95).
+- Distance Adaptive Beam Search was planned but not implemented, and LightGBM rules were evaluated by replay only.
+- All timing ran on **shared Colab VMs**. Absolute times vary up to 15% between sessions, so only within-run ratios
+  are compared.
+
+See the report's discussion section for deviations from the proposal and future work.
+
+## Citation
+
+This project replicates and extends:
+
+```bibtex
+@inproceedings{li2020learned,
+  author    = {Conglong Li and Minjia Zhang and David G. Andersen and Yuxiong He},
+  title     = {Improving Approximate Nearest Neighbor Search through Learned Adaptive Early Termination},
+  booktitle = {Proceedings of the 2020 ACM SIGMOD International Conference on Management of Data},
+  pages     = {2539--2554},
+  year      = {2020}
+}
+```
+
+Their code is at [efficient/faiss-learned-termination](https://github.com/efficient/faiss-learned-termination).
+The SIFT1M and GIST1M datasets are from the [TexMex corpus](http://corpus-texmex.irisa.fr/) (Jégou et al., 2011).
+
+## License
+
+[MIT](LICENSE), the same license as the Hugging Face model release.
