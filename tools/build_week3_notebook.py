@@ -222,7 +222,9 @@ def build_builders():
     os.makedirs(BIN, exist_ok=True)
     j = os.cpu_count()
     d = fetch('DiskANN')
-    sh(f'mkdir -p {d}/build && cd {d}/build && cmake -DCMAKE_BUILD_TYPE=Release -DPORTABLE=ON .. > cmake.log 2>&1 '
+    # Colab ships Intel OpenMP (libiomp5) in /usr/local/lib, where DiskANN's CMake does not look
+    omp = '-DOMP_PATH=/usr/local/lib' if os.path.exists('/usr/local/lib/libiomp5.so') else ''
+    sh(f'mkdir -p {d}/build && cd {d}/build && cmake -DCMAKE_BUILD_TYPE=Release -DPORTABLE=ON {omp} .. > cmake.log 2>&1 '
        f'&& make -j{j} build_memory_index > make.log 2>&1')
     shutil.copy(f'{d}/build/apps/build_memory_index', BIN)
     d = fetch('efanna_graph')
