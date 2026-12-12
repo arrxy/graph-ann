@@ -11,6 +11,27 @@
    "hnsw",
    "vamana",
    "nsg"
+  ],
+  "hnsw": [
+   "hnsw"
+  ],
+  "vamana+nsg": [
+   "vamana",
+   "nsg"
+  ],
+  "vamana": [
+   "vamana"
+  ],
+  "hnsw+nsg": [
+   "hnsw",
+   "nsg"
+  ],
+  "nsg": [
+   "nsg"
+  ],
+  "hnsw+vamana": [
+   "hnsw",
+   "vamana"
   ]
  },
  "horizons": [
@@ -23,8 +44,8 @@
  ],
  "seed": 17,
  "models_dir": "/content/drive/MyDrive/ann_project/models/sift/k100",
- "calib": "/content/drive/MyDrive/ann_project/models/sift/k100/calib_pooled.json",
- "calib_sha256": "0beb782f8e7ff69603db62f7a4bb6b56b4d52a0ac437b4b7b760268fd806ebe1",
+ "calib": "/content/drive/MyDrive/ann_project/models/sift/k100/calib_pooled-hnsw-vamana+nsg-vamana-hnsw+nsg-nsg-hnsw+vamana.json",
+ "calib_sha256": "961e4d84e33180ec6a71a99dad085edfebeecfcbac49f151de3958b5f8b17a38",
  "preds": "models/{ds}/k{k}/{model}/{train_set}/preds_{graph}_{split}.npy (rows aligned with the week-3 shard)",
  "c_api": "/content/drive/MyDrive/ann_project/bin/week4/mlp_student.hpp",
  "timing": {
@@ -32,27 +53,27 @@
    "rows": 20000,
    "passes": 20,
    "max_abs_err": 4.768e-07,
-   "ns_mean": 1152.78,
-   "ns_median": 1150.92,
-   "ns_p95": 1172.89
+   "ns_mean": 1157.22,
+   "ns_median": 1155.09,
+   "ns_p95": 1203.47
   },
   "mlp_sup_cpp": {
    "rows": 20000,
    "passes": 20,
    "max_abs_err": 5.662e-07,
-   "ns_mean": 1081.26,
-   "ns_median": 1079.55,
-   "ns_p95": 1089.3
+   "ns_mean": 1142.74,
+   "ns_median": 1150.67,
+   "ns_p95": 1170.33
   },
   "mlp_distilled_torch": {
-   "ns_mean": 46785.658421052634,
-   "ns_median": 45862.0,
-   "ns_p95": 54236.25
+   "ns_mean": 47416.92263157895,
+   "ns_median": 46175.0,
+   "ns_p95": 55266.25
   },
   "teacher_torch": {
-   "ns_mean": 1273348.8544444444,
-   "ns_median": 1265200.5,
-   "ns_p95": 1330901.8
+   "ns_mean": 1276308.22,
+   "ns_median": 1268309.5,
+   "ns_p95": 1318041.8499999999
   },
   "cpu": "Model name:                              Intel(R) Xeon(R) CPU @ 2.20GHz"
  },
