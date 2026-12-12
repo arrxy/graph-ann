@@ -1,0 +1,9 @@
+{
+  "ntotal": 1000000,
+  "d": 960,
+  "efConstruction": 500,
+  "max_level": 5,
+  "entry_point": 118295,
+  "vectors_match_base": true,
+  "graph": "li2020"
+}
