@@ -12,7 +12,8 @@ import argparse
 import fnmatch
 import os
 
-WEIGHTS = ['*.pt', 'mlp.bin', 'model*.txt', 'config.json', 'calib*.json']
+# matched against the path relative to the models dir (huggingface_hub's allow_patterns semantics; '*' spans '/')
+WEIGHTS = ['*.pt', '*mlp.bin', '*model*.txt', '*config.json', '*calib*.json']
 EXTRA = {                       # repo file -> path in the HF repo
     'hf/README.md': 'README.md',
     'hf/modeling.py': 'modeling.py',
@@ -27,8 +28,9 @@ def selected(models_dir):
     out = []
     for dp, _, fs in os.walk(models_dir):
         for f in fs:
-            if any(fnmatch.fnmatch(f, p) for p in WEIGHTS):
-                out.append(os.path.relpath(os.path.join(dp, f), models_dir))
+            rel = os.path.relpath(os.path.join(dp, f), models_dir)
+            if any(fnmatch.fnmatch(rel, p) for p in WEIGHTS):
+                out.append(rel)
     return sorted(out)
 
 
