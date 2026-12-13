@@ -13,10 +13,10 @@ cd "$ANN_REPO"
 echo "== 1. system packages (graph builders link against these)"
 sudo DEBIAN_FRONTEND=noninteractive apt-get -qq update
 sudo DEBIAN_FRONTEND=noninteractive apt-get -qq install -y cmake g++ wget libboost-program-options-dev libboost-dev \
-    libaio-dev libgoogle-perftools-dev libmkl-full-dev libopenblas-dev > /dev/null
+    libaio-dev libgoogle-perftools-dev libmkl-full-dev libopenblas-dev python3-venv python3-dev > /dev/null
 
 echo "== 2. Python environment (reuses Lambda Stack's PyTorch)"
-[ -d "$HOME/gistenv" ] || python3 -m venv --system-site-packages "$HOME/gistenv"
+[ -x "$HOME/gistenv/bin/pip" ] || { rm -rf "$HOME/gistenv"; python3 -m venv --system-site-packages "$HOME/gistenv"; }
 source "$HOME/gistenv/bin/activate"
 pip install -q --upgrade pip
 pip install -q faiss-cpu pybind11 lightgbm pandas matplotlib scipy papermill ipykernel nbconvert gdown
