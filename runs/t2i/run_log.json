@@ -1,0 +1,61 @@
+[
+ {
+  "tag": "week3_t2i",
+  "notebook": "week3_graphs_traces.ipynb",
+  "env": {},
+  "minutes": 11.5,
+  "ok": true,
+  "repo_sha": "3fc0c37",
+  "finished": "2026-12-13 19:44:09"
+ },
+ {
+  "tag": "week4_t2i_k10",
+  "notebook": "week4_models.ipynb",
+  "env": {
+   "ANN_K": "10",
+   "ANN_FEATURES": "all",
+   "W4_TRANSFER": "0"
+  },
+  "minutes": 43.3,
+  "ok": true,
+  "repo_sha": "3fc0c37",
+  "finished": "2026-12-13 20:27:31"
+ },
+ {
+  "tag": "week4_t2i_k1",
+  "notebook": "week4_models.ipynb",
+  "env": {
+   "ANN_K": "1",
+   "ANN_FEATURES": "all",
+   "W4_TRANSFER": "0"
+  },
+  "minutes": 44.9,
+  "ok": true,
+  "repo_sha": "3fc0c37",
+  "finished": "2026-12-13 21:12:22"
+ },
+ {
+  "tag": "week4_t2i_k100",
+  "notebook": "week4_models.ipynb",
+  "env": {
+   "ANN_K": "100",
+   "ANN_FEATURES": "all",
+   "W4_TRANSFER": "0"
+  },
+  "minutes": 32.2,
+  "ok": true,
+  "repo_sha": "3fc0c37",
+  "finished": "2026-12-13 21:44:34"
+ },
+ {
+  "tag": "week5_t2i",
+  "notebook": "week5_evaluation.ipynb",
+  "env": {
+   "ANN_FEATURES": "all"
+  },
+  "minutes": 14.2,
+  "ok": true,
+  "repo_sha": "3fc0c37",
+  "finished": "2026-12-13 21:58:44"
+ }
+]
