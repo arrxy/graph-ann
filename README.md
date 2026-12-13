@@ -84,6 +84,18 @@ Run the notebooks in order, since each reads what the previous ones wrote.
 | Week 4 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arrxy/graph-ann/blob/main/week4_models.ipynb) | T4 GPU (High-RAM for transfer) | Trains with batch 2048 and lr 3e-3. Pooled models take ~2.5–4 h; `RUN_TRANSFER = True` adds ~8–12 h |
 | Week 5 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arrxy/graph-ann/blob/main/week5_evaluation.ipynb) | CPU High-RAM | Compiles the live-timing extension; no GPU needed |
 
+### GIST1M run (weeks 3 to 5)
+
+[`gist_run.ipynb`](gist_run.ipynb) repeats weeks 3 to 5 on GIST1M (HNSW, Vamana, NSG; k = 1, 10, 100; plus a k = 100
+model without the two beam-width features). It runs the same notebooks with papermill, switched by the environment
+variables `ANN_DS=gist`, `ANN_K` and `ANN_FEATURES`; GIST1M outputs carry a `gist_` prefix in `results/week3/` and
+`results/week4/` and go to `results/week5_gist/` and `results/week5_gist_nobeam/`.
+
+- **Colab:** GPU High-RAM runtime, run the Drive cell, then Run all. Needs the week-1 GIST1M files and the week-2 index on Drive.
+- **Lambda Cloud (or any Ubuntu GPU box, no Drive):** `git clone -b gist1m-learned-stopping https://github.com/arrxy/graph-ann && cd graph-ann && bash tools/lambda_gist.sh`.
+  [`tools/prepare_gist_data.py`](tools/prepare_gist_data.py) recreates the week-1 GIST1M data, splits and ground truth
+  with the week-1 recipe and downloads Li et al.'s HNSW index, then the driver runs everything into `~/ann_project`.
+
 Outside Colab, each notebook uses `$ANN_ROOT` instead of Drive, and the `W3_SMOKE=1`, `W4_SMOKE=1` and
 `W5_SMOKE=1` switches run it end to end on small synthetic data.
 
