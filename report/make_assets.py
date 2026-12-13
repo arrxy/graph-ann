@@ -439,3 +439,89 @@ for tgt in (0.95, 0.99):
         rows.append(f"{tgt:.2f} & {GNAME[gr]} & {fz:.3f} & {nat.ndis:,.0f} & {xs.ndis:,.0f} ({100 * (xs.ndis / nat.ndis - 1):+.1f}\\%) & "
                     f"{rn.ndis:,.0f} & {pt.ndis:,.0f} & {lm['native']:.2f} & {lm['xsift']:.2f} \\\\")
 write("transfer_gist.tex", "\n".join(rows) + "\n")
+
+# ---------------------------------------------------------------- Yandex T2I-1M: text queries, image base (results/week5_t2i)
+# Same matched-recall comparison as GIST1M and DBpedia, plus the per-query difficulty spread across datasets
+# (tools/difficulty_spread.py --summary-only: week-3 trace_summary.csv, the same source for every dataset).
+t2i = matched_table("t2i")
+rows, last = [], None
+for r in t2i.itertuples():
+    if last is not None and r.k != last:
+        rows.append("\\midrule")
+    last = r.k
+    miss = "" if r.mlp_recall >= r.target - 5e-4 else "$^\\dagger$"
+    fwmiss = "" if r.fw_recall >= r.target - 5e-4 else "$^\\dagger$"
+    mt = f"{r.matched:.2f}$^\\ddagger$" if r.extrapolated else f"\\textbf{{{r.matched:.2f}}}"
+    base = f"{r.base_speedup:.2f} ({r.base}, {r.base_recall:.3f})" if isinstance(r.base, str) else "--"
+    rows.append(f"{r.k} & {GNAME[r.graph]} & {r.target:.2f} & {r.fw_recall:.3f}{fwmiss} & {r.fw_us / 1e3:.2f} & "
+                f"{r.mlp_recall:.3f}{miss} & {r.mlp_us / 1e3:.2f} & {r.speedup:.2f} & {mt} & "
+                f"{r.matched_work:.2f} & {base} \\\\")
+write("t2i_latency.tex", "\n".join(rows) + "\n")
+print(t2i[["k", "graph", "target", "speedup", "matched", "matched_work", "extrapolated"]].round(3).to_string(index=False))
+
+gg = pd.read_csv(RES / "week3" / "t2i_graphs.csv")
+rows = []
+for r in gg.itertuples():
+    p = json.loads(r.params)
+    if r.graph == "nsg":
+        p = {"kNN": f"exact {p['K']}-NN", "L": p["L"], "R": p["R"], "C": p["C"]}
+    rows.append(f"{GNAME[r.graph]} & {', '.join(f'{k}={v}' for k, v in p.items()).replace('kNN=', '').replace('_', chr(92) + '_')} & "
+                f"{r.avg_out_degree:.1f} & {r.reachable_from_entry:.3f} & {r.build_minutes:.1f} \\\\")
+write("t2i_graphs.tex", "\n".join(rows) + "\n")
+
+# difficulty spread (p95/p50 of per-query oracle work) next to the matched-recall gain, per dataset and k
+DSN = {"sift": "SIFT1M", "gist": "GIST1M", "dbpedia": "DBpedia", "t2i": "T2I (text$\\to$image)"}
+SP = pd.read_csv(RES / "difficulty_spread" / "spread.csv")
+MR = {"sift": pd.read_csv(RES / "week5" / "matched_recall.csv"), "gist": gist.rename(columns={"matched": "matched_speedup"}),
+      "dbpedia": dbp[~dbp.extrapolated].rename(columns={"matched": "matched_speedup"}),
+      "t2i": t2i[~t2i.extrapolated].rename(columns={"matched": "matched_speedup"})}
+rows, pts = [], []
+for k in (1, 10, 100):
+    for ds in ("sift", "gist", "dbpedia", "t2i"):
+        s = SP[(SP.ds == ds) & (SP.k == k)]
+        m = MR[ds][MR[ds].k == k]
+        if not len(s):
+            continue
+        sp = f"{s.p95_p50.median():.1f} ({s.p95_p50.min():.1f}--{s.p95_p50.max():.1f})"
+        if len(m):
+            g = f"{m.matched_work.median():.2f} & {m.matched_speedup.median():.2f} & {m.matched_speedup.min():.2f}--{m.matched_speedup.max():.2f}"
+            for r in m.itertuples():
+                pts.append(dict(ds=ds, k=k, spread=float(s[s.graph == r.graph].p95_p50.iloc[0]),
+                                work=r.matched_work, speedup=r.matched_speedup))
+        else:
+            g = "-- & -- & --"
+        rows.append(f"{k} & {DSN[ds]} & {s.p50.median():,.0f} & {sp} & {g} \\\\")
+    if k != 100:
+        rows.append("\\midrule")
+write("spread_vs_gain.tex", "\n".join(rows) + "\n")
+PTS = pd.DataFrame(pts)
+from scipy.stats import spearmanr
+RHO = {c: spearmanr(PTS.spread, PTS[c]) for c in ("work", "speedup")}
+print("spread vs gain, Spearman over", len(PTS), "settings:", {c: (round(r.statistic, 2), round(r.pvalue, 4)) for c, r in RHO.items()})
+(TAB / "spread_rho.tex").write_text(f"\\newcommand{{\\rhowork}}{{{RHO['work'].statistic:.2f}}}"
+                                   f"\\newcommand{{\\rhospeed}}{{{RHO['speedup'].statistic:.2f}}}"
+                                   f"\\newcommand{{\\nspread}}{{{len(PTS)}}}\n")
+
+DCOL = {"sift": "#7f7f7f", "gist": "#2f6fb3", "dbpedia": "#2e8b57", "t2i": "#c4213a"}
+KMK = {1: "o", 10: "s", 100: "^"}
+fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.8))
+for ax, col, lab in zip(axes, ("work", "speedup"), ("MLP work / fixed width\nat matched recall", "speedup over fixed width\nat matched recall")):
+    for (ds, k), d in PTS.groupby(["ds", "k"]):
+        ax.scatter(d.spread, d[col], s=18, marker=KMK[k], color=DCOL[ds], alpha=0.8, lw=0)
+    ax.axhline(1.0, color="0.4", lw=0.8, ls=":")
+    ax.set_xscale("log")
+    ax.set_xlabel("difficulty spread: p95 / median oracle work")
+    ax.set_ylabel(lab)
+    ax.set_title(f"Spearman $\\rho$ = {RHO[col].statistic:.2f}", fontsize=9)
+    ax.grid(alpha=0.3, lw=0.5)
+from matplotlib.lines import Line2D
+h = [Line2D([], [], color=DCOL[d], marker="o", ls="", label=DSN[d].replace(" (text$\\to$image)", " (text to image)")) for d in DCOL] + \
+    [Line2D([], [], color="0.3", marker=KMK[k], ls="", label=f"k={k}") for k in KMK]
+from matplotlib.ticker import FixedLocator, NullLocator, ScalarFormatter
+for ax in axes:
+    ax.xaxis.set_major_locator(FixedLocator([2, 3, 4, 6, 10])); ax.xaxis.set_minor_locator(NullLocator())
+    ax.xaxis.set_major_formatter(ScalarFormatter())
+fig.legend(handles=h, frameon=False, fontsize=7, ncol=7, loc="lower center", bbox_to_anchor=(0.5, -0.02))
+fig.tight_layout(rect=(0, 0.08, 1, 1))
+fig.savefig(FIG / "spread_vs_gain.pdf", bbox_inches="tight")
+print("wrote", FIG / "spread_vs_gain.pdf")

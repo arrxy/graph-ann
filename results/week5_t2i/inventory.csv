@@ -1,0 +1,10 @@
+ds,k,graph,trace_val,trace_cal,trace_test,baselines,li_budget,lgbm_retarget,darth_recall,lgbm_gain,teacher,mlp_sup,mlp_distilled
+t2i,1,hnsw,True,True,True,fixed_width,pooled,-,pooled,pooled,pooled,pooled,pooled
+t2i,1,vamana,True,True,True,fixed_width,pooled,-,pooled,pooled,pooled,pooled,pooled
+t2i,1,nsg,True,True,True,fixed_width,pooled,-,pooled,pooled,pooled,pooled,pooled
+t2i,10,hnsw,True,True,True,fixed_width,pooled,pooled,pooled,pooled,pooled,pooled,pooled
+t2i,10,vamana,True,True,True,fixed_width,pooled,pooled,pooled,pooled,pooled,pooled,pooled
+t2i,10,nsg,True,True,True,fixed_width,pooled,pooled,pooled,pooled,pooled,pooled,pooled
+t2i,100,hnsw,True,True,True,fixed_width,pooled,pooled,pooled,pooled,pooled,pooled,pooled
+t2i,100,vamana,True,True,True,fixed_width,pooled,pooled,pooled,pooled,pooled,pooled,pooled
+t2i,100,nsg,True,True,True,fixed_width,pooled,pooled,pooled,pooled,pooled,pooled,pooled
