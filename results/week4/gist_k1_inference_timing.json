@@ -1,0 +1,29 @@
+{
+ "mlp_distilled_cpp": {
+  "rows": 20000,
+  "passes": 20,
+  "max_abs_err": 1.788e-07,
+  "ns_mean": 708.65,
+  "ns_median": 707.52,
+  "ns_p95": 714.35
+ },
+ "mlp_sup_cpp": {
+  "rows": 20000,
+  "passes": 20,
+  "max_abs_err": 2.086e-07,
+  "ns_mean": 705.56,
+  "ns_median": 705.92,
+  "ns_p95": 710.57
+ },
+ "mlp_distilled_torch": {
+  "ns_mean": 32189.305789473685,
+  "ns_median": 31952.0,
+  "ns_p95": 32386.1
+ },
+ "teacher_torch": {
+  "ns_mean": 708978.7011111111,
+  "ns_median": 706969.0,
+  "ns_p95": 731536.75
+ },
+ "cpu": "Model name:                              Intel(R) Xeon(R) Platinum 8358 CPU @ 2.60GHz"
+}
