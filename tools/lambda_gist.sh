@@ -20,7 +20,15 @@ echo "== 2. Python environment (reuses Lambda Stack's PyTorch if present, else i
 source "$HOME/gistenv/bin/activate"
 pip install -q --upgrade pip
 pip install -q faiss-cpu pybind11 lightgbm pandas matplotlib scipy papermill ipykernel nbconvert gdown
-python -c "import torch" 2>/dev/null || { echo "installing PyTorch (CUDA build from PyPI)"; pip install -q torch; }
+nvidia-smi --query-gpu=name,driver_version --format=csv,noheader || { echo "nvidia-smi failed: no NVIDIA driver on this instance"; exit 1; }
+if ! python -c "import torch; assert torch.cuda.is_available()" 2>/dev/null; then
+    # pick the newest PyTorch CUDA build the installed driver supports (PyPI's default build can be too new)
+    CUDA_DRV=$(nvidia-smi | grep -oP 'CUDA Version: \K[0-9]+\.[0-9]+')
+    case "$CUDA_DRV" in 13.*|12.[89]*) CU=cu128;; 12.[67]*) CU=cu126;; 12.[45]*) CU=cu124;; *) CU=cu121;; esac
+    echo "driver supports CUDA $CUDA_DRV: installing PyTorch $CU"
+    pip uninstall -q -y torch 2>/dev/null || true
+    pip install -q torch --index-url "https://download.pytorch.org/whl/$CU"
+fi
 python -c "import torch; assert torch.cuda.is_available(), 'no GPU visible to PyTorch'; print('torch', torch.__version__, torch.cuda.get_device_name(0))"
 python -m ipykernel install --user --name python3 > /dev/null
 
