@@ -1,0 +1,80 @@
+{
+  "hnsw": {
+    "dataset": "gist",
+    "graph": "hnsw",
+    "n": 1000000,
+    "entry_point": 118295,
+    "avg_out_degree": 16.139558,
+    "max_out_degree": 32,
+    "min_out_degree": 1,
+    "zero_out_degree_nodes": 0,
+    "reachable_from_entry": 0.979296,
+    "builder": "faiss IndexHNSWFlat 1.16.1",
+    "params": {
+      "M": 16,
+      "efConstruction": 500
+    },
+    "build_seconds": 221.74071335792542,
+    "threads": 30,
+    "max_level": 5,
+    "graph_file": "/home/ubuntu/ann_project/indexes/gist_hnsw_M16_efc500.faissindex",
+    "seed": "Faiss default level RNG (seed 12345); multi-threaded insertion is not deterministic"
+  },
+  "vamana": {
+    "dataset": "gist",
+    "graph": "vamana",
+    "n": 1000000,
+    "entry_point": 356422,
+    "avg_out_degree": 36.436728,
+    "max_out_degree": 64,
+    "min_out_degree": 1,
+    "zero_out_degree_nodes": 0,
+    "reachable_from_entry": 0.998015,
+    "builder": "DiskANN build_memory_index (cpp_main 78256bbab4)",
+    "params": {
+      "R": 64,
+      "L": 125,
+      "alpha": 1.2
+    },
+    "build_seconds": 165.86145567893982,
+    "threads": 30,
+    "header": {
+      "max_degree": 64,
+      "start": 356422
+    },
+    "graph_file": "/home/ubuntu/ann_project/indexes/gist_vamana_R64_L125_a1.2",
+    "seed": "not settable; parallel build is not deterministic"
+  },
+  "nsg": {
+    "dataset": "gist",
+    "graph": "nsg",
+    "n": 1000000,
+    "entry_point": 356422,
+    "avg_out_degree": 21.449763,
+    "max_out_degree": 81,
+    "min_out_degree": 1,
+    "zero_out_degree_nodes": 0,
+    "reachable_from_entry": 1.0,
+    "builder": "efanna_graph test_nndescent 6d741ad44a + nsg test_nsg_index 5ec8fadf6a",
+    "params": {
+      "K": 400,
+      "L_knn": 400,
+      "iters": 12,
+      "S": 15,
+      "R_knn": 100,
+      "L": 60,
+      "R": 70,
+      "C": 500
+    },
+    "knn_seconds": 345.18272399902344,
+    "nsg_seconds": 447.9177887439728,
+    "threads": 30,
+    "knn_source": "efanna NN-Descent (built here)",
+    "header": {
+      "width": 81,
+      "ep": 356422
+    },
+    "graph_file": "/home/ubuntu/ann_project/indexes/gist_nsg_L60_R70_C500.nsg",
+    "seed": "C rand() default seed; OpenMP build is not deterministic"
+  }
+}
