@@ -1,0 +1,61 @@
+[
+ {
+  "tag": "week3_dbpedia",
+  "notebook": "week3_graphs_traces.ipynb",
+  "env": {},
+  "minutes": 38.5,
+  "ok": true,
+  "repo_sha": "96668cc",
+  "finished": "2026-12-13 17:13:40"
+ },
+ {
+  "tag": "week4_dbpedia_k10",
+  "notebook": "week4_models.ipynb",
+  "env": {
+   "ANN_K": "10",
+   "ANN_FEATURES": "all",
+   "W4_TRANSFER": "0"
+  },
+  "minutes": 35.3,
+  "ok": true,
+  "repo_sha": "96668cc",
+  "finished": "2026-12-13 17:48:57"
+ },
+ {
+  "tag": "week4_dbpedia_k1",
+  "notebook": "week4_models.ipynb",
+  "env": {
+   "ANN_K": "1",
+   "ANN_FEATURES": "all",
+   "W4_TRANSFER": "0"
+  },
+  "minutes": 33.0,
+  "ok": true,
+  "repo_sha": "96668cc",
+  "finished": "2026-12-13 18:21:58"
+ },
+ {
+  "tag": "week4_dbpedia_k100",
+  "notebook": "week4_models.ipynb",
+  "env": {
+   "ANN_K": "100",
+   "ANN_FEATURES": "all",
+   "W4_TRANSFER": "0"
+  },
+  "minutes": 40.5,
+  "ok": true,
+  "repo_sha": "96668cc",
+  "finished": "2026-12-13 19:02:27"
+ },
+ {
+  "tag": "week5_dbpedia",
+  "notebook": "week5_evaluation.ipynb",
+  "env": {
+   "ANN_FEATURES": "all"
+  },
+  "minutes": 26.2,
+  "ok": true,
+  "repo_sha": "96668cc",
+  "finished": "2026-12-13 19:28:41"
+ }
+]

@@ -1,0 +1,10 @@
+ds,k,graph,checkpoints,max_abs_diff
+dbpedia,100,hnsw,93363,0.0
+dbpedia,100,vamana,134607,0.0
+dbpedia,100,nsg,137998,0.0
+dbpedia,10,hnsw,93363,0.0
+dbpedia,10,vamana,134607,0.0
+dbpedia,10,nsg,137998,0.0
+dbpedia,1,hnsw,93363,0.0
+dbpedia,1,vamana,134607,0.0
+dbpedia,1,nsg,137998,0.0
