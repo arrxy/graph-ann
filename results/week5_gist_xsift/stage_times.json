@@ -1,0 +1,9 @@
+{
+ "A. operating points": 3.4,
+ "B. transfer": 2.9,
+ "C. oracle": 0.1,
+ "E. live latency": 575.6,
+ "E. hypothesis tests": 1.0,
+ "G. hybrid calibration": 6.3,
+ "G. lean live latency": 673.6
+}
