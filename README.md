@@ -50,6 +50,12 @@ candidate queue at very large `efSearch`, not from stopping earlier. Details: [`
   <img src="docs/img/frontier_k100.png" width="900" alt="SIFT1M k=100 recall@100 against distance evaluations for each stopping rule on HNSW, Vamana and NSG">
 </p>
 
+**On GIST1M (960-d), learned stopping does give a wall-clock speedup, and it grows as k shrinks.** Repeating weeks 3–5
+on GIST1M for all three graphs, the distilled MLP rule is **1.06–1.43× faster than fixed width at matched recall at
+k = 1**, 1.00–1.12× at k = 10 and at break-even (0.90–1.03×) at k = 100; at k = 1 and 10 non-learned stopping rules
+reach at most 1.10×. Without the two beam-width features the rule also works inside a bounded beam. Details:
+[`results/week5_gist/`](results/week5_gist/README.md) and report Section 7.
+
 ## Repository layout
 
 | Path | What it is |
@@ -122,8 +128,8 @@ without `--dry-run`. Prediction arrays are not uploaded.
 
 ## Limitations
 
-- The neural and cross-graph study ran on **SIFT1M only**. GIST1M results are the week-2 HNSW top-1 replication.
-- **One seed (17) and k = 100 only** for the learned models; k = 1 and k = 10 have non-learned baselines only.
+- Cross-graph transfer and the oracle analysis are **SIFT1M only**; the GIST1M rerun trained pooled models and used a rebuilt HNSW index.
+- **One seed (17).** On SIFT1M learned models exist for k = 100 only; GIST1M has k = 1, 10 and 100.
 - Calibrated learned rules land **up to 0.0011 below** their mean-recall targets on test, which counts as a miss
   under the pre-registered rule.
 - Work, oracle and transfer results **replay rules on traces**. Replay matches live search for the wide beam, but a

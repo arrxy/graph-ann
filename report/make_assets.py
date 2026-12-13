@@ -243,3 +243,89 @@ for m in ["darth_recall", "lgbm_retarget", "lgbm_gain", "teacher", "mlp_sup", "m
     rows.append(f"{MNAME[m]} & " + " & ".join(cells) + " \\\\")
 write("matched_099.tex", "\n".join(rows) + "\n")
 print({k: round(v, 3) for k, v in matched.items()})
+
+# ---------------------------------------------------------------- GIST1M (weeks 3-5 rerun, results/week5_gist*)
+# Live latency of the distilled MLP rule (lean observer, wide beam) against fixed width at k = 1, 10, 100.
+# Fixed width overshoots its target because L moves in coarse steps, so besides the speedup over the calibrated
+# width we report a matched-recall speedup: the week-3 fixed-width test curve (log latency and log ndis vs recall@k,
+# same VM, scaled to this run's fixed-width timing at the calibrated width) interpolated at the MLP's own recall.
+GL = pd.read_csv(RES / "week5_gist" / "lean_latency_summary.csv")
+GE = pd.read_csv(RES / "week5_gist" / "latency_summary.csv")
+BNAME = {"patience": "patience", "fixed_budget": "budget"}
+gist = []
+for (k, gr, tgt), d in GL.groupby(["k", "graph", "target"]):
+    fwl = d[d.method == "fixed_width"].iloc[0]
+    m = d[d.role == "distilled MLP, lean wide beam"].iloc[0]
+    c = pd.read_csv(RES / "week3" / f"gist_fixed_width_{gr}_test.csv").dropna(subset=[f"recall@{k}"]).sort_values("L")
+    i = int(np.argmin(np.abs(c.ndis.values - fwl.ndis_mean)))
+    scale = fwl.latency_us_mean / (c.latency_ms.iloc[i] * 1e3)
+    rc = c[f"recall@{k}"].values
+    lat = np.exp(np.interp(m.recall, rc, np.log(c.latency_ms.values * 1e3))) * scale
+    nd = np.exp(np.interp(m.recall, rc, np.log(c.ndis.values)))
+    b = GE[(GE.k == k) & (GE.graph == gr) & (GE.target == tgt) & (GE.role == "fastest baseline")]
+    gist.append(dict(k=k, graph=gr, target=tgt, fw_recall=fwl.recall, fw_us=fwl.latency_us_mean, mlp_recall=m.recall,
+                     mlp_us=m.latency_us_mean, speedup=m.speedup_vs_fixed_width, matched=lat / m.latency_us_mean,
+                     matched_work=m.ndis_mean / nd,
+                     base=BNAME.get(b.method.iloc[0]) if len(b) else None,
+                     base_recall=b.recall.iloc[0] if len(b) else np.nan,
+                     base_speedup=b.speedup_vs_fixed_width.iloc[0] if len(b) else np.nan))
+gist = pd.DataFrame(gist).sort_values(["k", "target", "graph"], key=lambda s: s.map(GRAPHS.index) if s.name == "graph" else s)
+rows, last = [], None
+for r in gist.itertuples():
+    if last is not None and r.k != last:
+        rows.append("\\midrule")
+    last = r.k
+    miss = "" if r.mlp_recall >= r.target - 5e-4 else "$^\\dagger$"
+    base = f"{r.base_speedup:.2f} ({r.base}, {r.base_recall:.3f})" if isinstance(r.base, str) else "--"
+    rows.append(f"{r.k} & {GNAME[r.graph]} & {r.target:.2f} & {r.fw_recall:.3f} & {r.fw_us / 1e3:.2f} & "
+                f"{r.mlp_recall:.3f}{miss} & {r.mlp_us / 1e3:.2f} & {r.speedup:.2f} & \\textbf{{{r.matched:.2f}}} & "
+                f"{r.matched_work:.2f} & {base} \\\\")
+write("gist_latency.tex", "\n".join(rows) + "\n")
+print(gist[["k", "graph", "target", "speedup", "matched", "matched_work"]].round(3).to_string(index=False))
+
+# hybrid rule with and without the two beam-width features (k = 100)
+HA = pd.read_csv(RES / "week5_gist" / "lean_latency_summary.csv")
+HN = pd.read_csv(RES / "week5_gist_nobeam" / "lean_latency_summary.csv")
+rows = []
+for tgt in (0.95, 0.99):
+    for gr in GRAPHS:
+        cells = []
+        for H in (HA, HN):
+            h = H[(H.k == 100) & (H.graph == gr) & (H.target == tgt) & (H.role == "distilled MLP, hybrid")]
+            if h.empty:
+                cells += ["--"] * 3
+                continue
+            h = h.iloc[0]
+            miss = "" if h.recall >= tgt - 5e-4 else "$^\\dagger$"
+            cells += [f"{int(h.L)}", f"{h.recall:.3f}{miss}", f"{h.speedup_vs_fixed_width:.2f}"]
+        rows.append(f"{tgt:.2f} & {GNAME[gr]} & " + " & ".join(cells) + " \\\\")
+write("gist_nobeam.tex", "\n".join(rows) + "\n")
+
+# figure: matched-recall speedup against k
+fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.6), sharey=True)
+GCOL = {"hnsw": "#2f6fb3", "vamana": "#c4532d", "nsg": "#2e8b57"}
+for ax, tgt in zip(axes, (0.95, 0.99)):
+    for gr in GRAPHS:
+        s = gist[(gist.graph == gr) & (gist.target == tgt)].sort_values("k")
+        ax.plot(s.k, s.matched, marker="o", ms=4, lw=1.5, color=GCOL[gr], label=GNAME[gr])
+    ax.axhline(1.0, color="0.4", lw=0.8, ls="--")
+    ax.set_xscale("log")
+    ax.set_xticks([1, 10, 100])
+    ax.set_xticklabels(["1", "10", "100"])
+    ax.set_xlabel("k")
+    ax.set_title(f"target recall@k {tgt}", fontsize=9)
+    ax.grid(alpha=0.3, lw=0.5)
+axes[0].set_ylabel("speedup over fixed width\nat matched recall")
+axes[1].legend(frameon=False, fontsize=7)
+fig.tight_layout()
+fig.savefig(FIG / "gist_speedup_vs_k.pdf", bbox_inches="tight")
+print("wrote", FIG / "gist_speedup_vs_k.pdf")
+
+# GIST1M graphs
+gg = pd.read_csv(RES / "week3" / "gist_graphs.csv")
+rows = []
+for r in gg.itertuples():
+    p = json.loads(r.params)
+    rows.append(f"{GNAME[r.graph]} & {', '.join(f'{k}={v}' for k, v in p.items()).replace('_', chr(92) + '_')} & {r.avg_out_degree:.1f} & "
+                f"{r.reachable_from_entry:.3f} & {r.build_minutes:.1f} \\\\")
+write("gist_graphs.tex", "\n".join(rows) + "\n")
