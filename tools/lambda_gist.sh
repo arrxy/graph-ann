@@ -15,11 +15,12 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get -qq update
 sudo DEBIAN_FRONTEND=noninteractive apt-get -qq install -y cmake g++ wget libboost-program-options-dev libboost-dev \
     libaio-dev libgoogle-perftools-dev libmkl-full-dev libopenblas-dev python3-venv python3-dev > /dev/null
 
-echo "== 2. Python environment (reuses Lambda Stack's PyTorch)"
+echo "== 2. Python environment (reuses Lambda Stack's PyTorch if present, else installs it)"
 [ -x "$HOME/gistenv/bin/pip" ] || { rm -rf "$HOME/gistenv"; python3 -m venv --system-site-packages "$HOME/gistenv"; }
 source "$HOME/gistenv/bin/activate"
 pip install -q --upgrade pip
 pip install -q faiss-cpu pybind11 lightgbm pandas matplotlib scipy papermill ipykernel nbconvert gdown
+python -c "import torch" 2>/dev/null || { echo "installing PyTorch (CUDA build from PyPI)"; pip install -q torch; }
 python -c "import torch; assert torch.cuda.is_available(), 'no GPU visible to PyTorch'; print('torch', torch.__version__, torch.cuda.get_device_name(0))"
 python -m ipykernel install --user --name python3 > /dev/null
 
