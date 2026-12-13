@@ -1,0 +1,7 @@
+{
+ "source": "huggingface",
+ "repo": "ar10067/graph-ann-learned-stopping",
+ "local": "/home/ubuntu/.cache/huggingface/hub/models--ar10067--graph-ann-learned-stopping/snapshots/05e4e6bb68e02eaf152c8299cdabfe1694c258b2",
+ "calib_file": "calib_pooled.json",
+ "gist_norm_rows": 32420825
+}
