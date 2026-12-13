@@ -1,8 +1,13 @@
-"""Generates gist_run.ipynb: one Colab notebook that runs the week 3, 4 and 5 notebooks on GIST1M.
+"""Generates gist_run.ipynb (or dbpedia_run.ipynb): one notebook that runs the week 3, 4 and 5 notebooks on
+GIST1M (or DBpedia-OpenAI-1M).
 
-Run from the repository root: python tools/build_gist_run_notebook.py
+Run from the repository root: python tools/build_gist_run_notebook.py [--ds gist|dbpedia]
 """
-import json, os
+import argparse, json, os
+
+ap = argparse.ArgumentParser()
+ap.add_argument('--ds', default='gist', choices=['gist', 'dbpedia'])
+DS = ap.parse_args().ds
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 cells = []
@@ -166,6 +171,32 @@ if IN_COLAB:
     files.download(ZIP)
 ''')
 
+if DS == 'dbpedia':
+    INTRO = '''
+# Learned early stopping on DBpedia-OpenAI-1M: weeks 3 to 5 in one run
+
+Repeats the SIFT1M and GIST1M study on 949k DBpedia entity embeddings from OpenAI text-embedding-ada-002 (1,536-d, distances ~1.6x a GIST1M one and ~12x a SIFT1M one), the kind of vectors a RAG system searches, for HNSW, Vamana and NSG at k = 1, 10 and 100. The vectors are cosine vectors; `tools/prepare_dbpedia_data.py` normalizes them, so squared L2 (2 - 2 cos) gives the cosine neighbours everywhere. This notebook does not hold any pipeline code: it runs the repository's own notebooks with [papermill](https://papermill.readthedocs.io), switched to DBpedia through environment variables, and saves each executed copy.
+
+| Step | Notebook | Settings | Rough time (Lambda 1x A10, 30 vCPU) |
+|---|---|---|---|
+| 1 | `week3_graphs_traces.ipynb` | `ANN_DS=dbpedia`: HNSW (current Faiss), Vamana, NSG (GIST1M settings on the exact 200-NN graph), fixed-width sweeps, traces with a 65,536-evaluation cap | 1 to 2 h |
+| 2 | `week4_models.ipynb`, 3 runs | k = 10, 1, 100 with all 24 features; pooled graphs, 40k train queries per graph on Lambda (20k on Colab), no transfer sets | ~45 to 60 min each (GPU) |
+| 3 | `week5_evaluation.ipynb` | all features into `results/week5_dbpedia/` (live timing at k = 1, 10, 100) | ~45 to 75 min |
+| 4 | zip | DBpedia tables, figures and executed notebooks to `ann_project/runs/dbpedia/dbpedia_results.zip` | seconds |
+
+**How to run.** On Lambda: `tools/lambda_dbpedia.sh` (data preparation, then this notebook). On Colab, a GPU with High-RAM after `tools/prepare_dbpedia_data.py --root /content/drive/MyDrive/ann_project`. Every step is resumable: rerun and finished stages are skipped.
+'''
+    i = next(j for j, c in enumerate(cells) if c['source'].startswith('# Learned early stopping on GIST1M'))
+    cells[i]['source'] = INTRO.strip('\n')
+    REPL = [('gist_run.ipynb', 'dbpedia_run.ipynb'), ("BRANCH = 'gist1m-learned-stopping'", "BRANCH = 'dbpedia-learned-stopping'"),
+            ("WEEK4_RUNS = [(100, 'all'), (10, 'all'), (1, 'all'), (100, 'nobeam')]", "WEEK4_RUNS = [(10, 'all'), (1, 'all'), (100, 'all')]"),
+            ("WEEK5_RUNS = ['all', 'nobeam']", "WEEK5_RUNS = ['all']"),
+            ('GIST1M', 'DBpedia'), ('gist', 'dbpedia')]
+    for c in cells:
+        if c is cells[i]: continue
+        for x, y in REPL:
+            c['source'] = c['source'].replace(x, y)
+
 nb = {'cells': cells,
       'metadata': {'kernelspec': {'display_name': 'Python 3', 'language': 'python', 'name': 'python3'},
                    'language_info': {'name': 'python'}, 'colab': {'provenance': []}, 'accelerator': 'GPU'},
@@ -174,6 +205,6 @@ for i, c in enumerate(nb['cells']):
     c['id'] = f'gr{i:02d}'
     src = c['source']
     c['source'] = [l + '\n' for l in src.split('\n')[:-1]] + [src.split('\n')[-1]]
-out = os.path.join(ROOT, 'gist_run.ipynb')
+out = os.path.join(ROOT, f'{DS}_run.ipynb')
 json.dump(nb, open(out, 'w'), indent=1)
 print('wrote', out, len(cells), 'cells')
