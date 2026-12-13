@@ -54,6 +54,8 @@ Total first run is roughly 1 to 1.5 hours.
 **GIST1M.** The same notebook runs on GIST1M (960-d, 40k train / 5k val / 5k cal / 1k test queries) when `ANN_DS=gist` is set, which the driver notebook `gist_run.ipynb` does. Changes for GIST1M: the NSG README's GIST1M settings, Li et al.'s HNSW index from week 2, a work cap of 65,536 evaluations instead of 8,192 (same beam L=2,048), and a `gist_` prefix on every file in `results/week3/`. Each distance costs about 7x a SIFT1M one, so expect roughly 2 to 4 hours (NSG's kNN graph is downloaded from the NSG authors when possible; building it with NN-Descent adds 1 to 3 hours) and about 5 to 8 GB of traces on Drive.
 
 **DBpedia-OpenAI-1M.** With `ANN_DS=dbpedia` (driver `dbpedia_run.ipynb`, data from `tools/prepare_dbpedia_data.py`) it runs on 949k OpenAI ada-002 embeddings (1,536-d) with 50k held-out train/val/cal queries and 1k test queries. The vectors are normalized to unit length, so squared L2 is 2 − 2 cos and every L2 component (builders, traversal, ground truth) returns the cosine neighbours. HNSW is built with current Faiss, NSG uses the GIST1M build settings on an exact 200-NN graph computed on the GPU, and the trace settings are GIST1M's; files carry a `dbpedia_` prefix.
+
+**Yandex Text-to-Image (T2I-1M).** With `ANN_DS=t2i` (driver `t2i_run.ipynb`, data from `tools/prepare_t2i_data.py`) it runs on the first 1M image embeddings (200-d, Se-ResNeXt) of Yandex Text-to-Image-1B, searched with **text** query embeddings (DSSM), so the queries come from a different distribution than the base: 50k train/val/cal queries from the official learn queries and 1k test queries from the official public queries. The benchmark's metric is inner product and the vectors are not unit-norm, so instead of normalizing (which would change the neighbours) the prepare script applies the exact MIPS-to-L2 reduction: base x -> [x, sqrt(M^2 - |x|^2)] / M with M the largest base norm, query q -> [q/|q|, 0]. Both are unit vectors in 201-d and |q' - x'|^2 = 2 - 2 q.x/(|q| M), so every L2 component returns exactly the inner-product neighbours. Graph and trace settings as for DBpedia (current-Faiss HNSW, NSG with GIST1M settings on an exact 200-NN graph, cap 65,536); files carry a `t2i_` prefix.
 ''')
 
 md('''
@@ -77,11 +79,12 @@ except ImportError:
 SMOKE = os.environ.get('W3_SMOKE') == '1'
 
 # Dataset: 'sift' (SIFT1M, the original run), 'gist' (GIST1M, 960-d) or 'dbpedia' (DBpedia OpenAI ada-002, 1536-d,
-# unit-normalized so squared L2 orders like cosine). The driver notebooks (gist_run, dbpedia_run) set ANN_DS.
+# unit-normalized so squared L2 orders like cosine) or 't2i' (Yandex Text-to-Image, image base + text queries,
+# inner product reduced exactly to L2 in 201-d). The driver notebooks (gist_run, dbpedia_run, t2i_run) set ANN_DS.
 DS = os.environ.get('ANN_DS', 'sift')
-assert DS in ('sift', 'gist', 'dbpedia'), DS
+assert DS in ('sift', 'gist', 'dbpedia', 't2i'), DS
 PFX = '' if DS == 'sift' else f'{DS}_'   # result-file prefix, so GIST1M files sit next to the SIFT1M ones
-DS_LABEL = {'sift': 'SIFT1M', 'gist': 'GIST1M', 'dbpedia': 'DBpedia-OpenAI-1M'}[DS]
+DS_LABEL = {'sift': 'SIFT1M', 'gist': 'GIST1M', 'dbpedia': 'DBpedia-OpenAI-1M', 't2i': 'Yandex T2I-1M'}[DS]
 W3_TRACES = f'{ROOT}/traces/week3/{DS}'
 W3_RESULTS = f'{ROOT}/results/week3'
 W3_INDEX = f'{ROOT}/indexes'
@@ -112,9 +115,10 @@ if DS == 'gist':
     # so the work cap grows from 8,192 to 65,536; the beam stays 2,048 so the trace still contains every
     # fixed-width search in L_GRID. Smaller chunks keep a chunk's trace arrays under ~3 GB.
     TRACE = dict(L=2048, cap=65536, stride=128, ks=[1, 10, 100], chunk=5000)
-if DS == 'dbpedia':
-    # No NSG README settings for this set: the GIST1M ones (L=60, R=70, C=500) on an exact 200-NN graph that
-    # tools/prepare_dbpedia_data.py computes on the GPU (NN-Descent parameters are then unused). Same trace
+if DS in ('dbpedia', 't2i'):
+    # No NSG README settings for these sets (T2I: same choices; text queries need far more work than image
+    # queries would, so the GIST1M cap is kept): the GIST1M ones (L=60, R=70, C=500) on an exact 200-NN graph that
+    # tools/prepare_{dbpedia,t2i}_data.py computes on the GPU (NN-Descent parameters are then unused). Same trace
     # settings as GIST1M: 1,536-d distances cost ~1.6x a GIST1M one.
     NSG = dict(K=200, L_knn=200, iters=10, S=10, R_knn=100, L=60, R=70, C=500)
     TRACE = dict(L=2048, cap=65536, stride=128, ks=[1, 10, 100], chunk=5000)
@@ -406,10 +410,10 @@ with stage('5c_nsg'):
             if not os.path.exists(FVECS): gio.write_fvecs(FVECS, BASE)
             knn = f'{LOCAL}/{DS}_efanna_K{NSG["K"]}.knng'
             knn_src = 'efanna NN-Descent (built here)'
-            exact = f'{W3_INDEX}/{DS}_exact_knn_K{NSG["K"]}.knng'     # DBpedia: exact kNN graph from the GPU
+            exact = f'{W3_INDEX}/{DS}_exact_knn_K{NSG["K"]}.knng'     # DBpedia, T2I: exact kNN graph from the GPU
             if not os.path.exists(knn) and os.path.exists(exact) and \
                     os.path.getsize(exact) == N * (1 + NSG['K']) * 4:
-                shutil.copy(exact, knn); knn_src = f'exact {NSG["K"]}-NN graph ({exact}, tools/prepare_dbpedia_data.py)'
+                shutil.copy(exact, knn); knn_src = f'exact {NSG["K"]}-NN graph ({exact}, tools/prepare_{DS}_data.py)'
                 print('using the exact kNN graph', exact)
             if DS == 'gist' and not SMOKE and not os.path.exists(knn):
                 url = 'http://downloads.zjulearning.org.cn/nsg/gist_400nn.graph'
