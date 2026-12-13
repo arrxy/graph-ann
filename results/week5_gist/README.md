@@ -32,13 +32,24 @@ Speedup = fixed-width mean latency / MLP mean latency at the setting each was ca
 
 Sources: `lean_latency_summary.csv`, `latency_summary.csv`, `operating_points.csv`.
 
+## Matched recall (the number to quote)
+
+Fixed width overshoots its targets, so the table above overstates the gain. Interpolating the week-3 fixed-width test
+curve (log latency vs recall, same VM, scaled to the live fixed-width timing) at the MLP's own recall gives the
+**matched-recall speedup** (\`report/make_assets.py\`, report Table 11):
+
+| k | matched-recall speedup (3 graphs x 2 targets) | work vs fixed width at matched recall |
+|---|---|---|
+| 1 | 1.06 to 1.43x (HNSW 0.99: 1.33x, Vamana 0.99: 1.43x) | 0.64 to 0.85 |
+| 10 | 1.00 to 1.12x | 0.81 to 0.89 |
+| 100 | 0.90 to 1.03x (break-even) | 0.87 to 0.96 |
+
 ## Notes
 
-- **Fixed width overshoots at 0.95.** Its calibrated widths land at 0.959 to 0.966 recall (the next narrower width falls
-  below 0.95), so part of the 0.95 speedup is that granularity. At 0.99 the overshoot is 0.000 to 0.004 and the
-  speedups stand: 1.43 to 1.57x at k=1, 1.26 to 1.41x at k=10, 1.24x on Vamana at k=100.
-- **Speedup grows as k shrinks**: about 1.4 to 1.6x at k=1, 1.1 to 1.4x at k=10, 1.1 to 1.3x at k=100. On SIFT1M top-100
-  the same rule ran at 0.70 to 1.06x.
+- **Fixed width overshoots.** Its calibrated widths land at 0.959 to 0.966 recall at the 0.95 target and 0.990 to 0.994
+  at 0.99. Near saturation even 0.002 of recall is worth a lot of work, so use the matched-recall numbers above.
+- **Speedup grows as k shrinks**: at matched recall 1.06 to 1.43x at k=1, 1.00 to 1.12x at k=10, 0.90 to 1.03x at k=100.
+  On SIFT1M top-100 the same rule ran at 0.70 to 1.06x of the calibrated fixed width.
 - **Learned beats non-learned stopping by much more at small k.** At k=100 patience is close (1.13 to 1.18x where it meets the
   target; the pre-registered k=100/0.95 test gives the MLP only 1.01 to 1.03x over it). At k=1 and 10 the non-learned
   rules give at most 1.10x.
