@@ -28,7 +28,7 @@ md('''
 md('''
 # Learned early stopping for graph ANN: week 3
 
-Builds the two other SIFT1M graphs (Vamana with the in-memory DiskANN C++ builder, NSG with its reference implementation on an efanna NN-Descent kNN graph), runs one **shared instrumented best-first traversal** (C++, `gtrace`) over HNSW, Vamana and NSG, and collects the checkpoint traces that weeks 4 to 6 train and evaluate on. It also produces the fixed-width recall-vs-work baselines for every graph.
+Builds the two other graphs on SIFT1M (or GIST1M, see below) (Vamana with the in-memory DiskANN C++ builder, NSG with its reference implementation on an efanna NN-Descent kNN graph), runs one **shared instrumented best-first traversal** (C++, `gtrace`) over HNSW, Vamana and NSG, and collects the checkpoint traces that weeks 4 to 6 train and evaluate on. It also produces the fixed-width recall-vs-work baselines for every graph.
 
 Idempotent like week 1: every stage writes to `MyDrive/ann_project/` and skips itself when its outputs exist, so **Runtime > Run all** is always safe. It reloads the week-1 data, split manifests, ground truth and HNSW index from Drive.
 
@@ -50,6 +50,8 @@ Use a **CPU High-RAM** runtime (no GPU needed). Estimated first-run times on an 
 Measured locally on a 300k x 128 synthetic set: a full trace (cap 8,192, L=2,048, all three k) costs 2.6 ms per query on one core, and compressed shards take about 5 KB per query for the three k together, so all traces are about 2 GB on Drive. Actual stage times are written to `results/week3/stage_times.json`.
 
 Total first run is roughly 1 to 1.5 hours.
+
+**GIST1M.** The same notebook runs on GIST1M (960-d, 40k train / 5k val / 5k cal / 1k test queries) when `ANN_DS=gist` is set, which the driver notebook `gist_run.ipynb` does. Changes for GIST1M: the NSG README's GIST1M settings, Li et al.'s HNSW index from week 2, a work cap of 65,536 evaluations instead of 8,192 (same beam L=2,048), and a `gist_` prefix on every file in `results/week3/`. Each distance costs about 7x a SIFT1M one, so expect roughly 2 to 4 hours (NSG's kNN graph is downloaded from the NSG authors when possible; building it with NN-Descent adds 1 to 3 hours) and about 5 to 8 GB of traces on Drive.
 ''')
 
 md('''
@@ -72,17 +74,21 @@ except ImportError:
     LOCAL = os.environ.get('ANN_LOCAL', f'{ROOT}/_local')
 SMOKE = os.environ.get('W3_SMOKE') == '1'
 
-DS = 'sift'
+# Dataset: 'sift' (SIFT1M, the original run) or 'gist' (GIST1M, 960-d). The GIST driver notebook sets ANN_DS.
+DS = os.environ.get('ANN_DS', 'sift')
+assert DS in ('sift', 'gist'), DS
+PFX = '' if DS == 'sift' else f'{DS}_'   # result-file prefix, so GIST1M files sit next to the SIFT1M ones
+DS_LABEL = {'sift': 'SIFT1M', 'gist': 'GIST1M'}[DS]
 W3_TRACES = f'{ROOT}/traces/week3/{DS}'
 W3_RESULTS = f'{ROOT}/results/week3'
 W3_INDEX = f'{ROOT}/indexes'
 for d in [W3_TRACES, W3_RESULTS, W3_INDEX, f'{ROOT}/bin', LOCAL]:
     os.makedirs(d, exist_ok=True)
 
-TIMES_PATH = f'{W3_RESULTS}/stage_times.json'
+TIMES_PATH = f'{W3_RESULTS}/{PFX}stage_times.json'
 TIMES = json.load(open(TIMES_PATH)) if os.path.exists(TIMES_PATH) else {}
 class stage:
-    """Times a stage and records it in results/week3/stage_times.json (first real run only)."""
+    """Times a stage and records it in results/week3/{PFX}stage_times.json (first real run only)."""
     def __init__(self, name): self.name = name
     def __enter__(self): self.t = time.time(); return self
     def __exit__(self, *a):
@@ -97,6 +103,12 @@ VAMANA = dict(R=64, L=125, alpha=1.2)
 NSG = dict(K=200, L_knn=200, iters=10, S=10, R_knn=100, L=40, R=50, C=500)   # NSG README settings for SIFT1M
 TRACE = dict(L=2048, cap=8192, stride=128, ks=[1, 10, 100], chunk=20000)
 L_GRID = [10, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048]
+if DS == 'gist':
+    NSG = dict(K=400, L_knn=400, iters=12, S=15, R_knn=100, L=60, R=70, C=500)   # NSG README settings for GIST1M
+    # GIST1M needs ~7x the work of SIFT1M for the same recall (week 2: ~11k evals for recall@1 0.99 on HNSW),
+    # so the work cap grows from 8,192 to 65,536; the beam stays 2,048 so the trace still contains every
+    # fixed-width search in L_GRID. Smaller chunks keep a chunk's trace arrays under ~3 GB.
+    TRACE = dict(L=2048, cap=65536, stride=128, ks=[1, 10, 100], chunk=5000)
 SPLITS = ['train', 'val', 'cal', 'test']
 FW_SPLITS = ['val', 'cal', 'test']        # fixed-width sweeps (train is not needed for calibration)
 if SMOKE:
@@ -127,7 +139,7 @@ print('faiss', faiss.__version__, '| numpy', np.__version__)
 
 md('''
 ## 2. Week-1 artifacts
-SIFT1M base vectors, the split manifests (`splits/sift_splits.json`) and exact top-100 ground truth (`gt/sift/{split}_I.npy`), in manifest order. Query vectors for train/val/cal come from the learn file, test from the official query file.
+Base vectors, the split manifests (`splits/{ds}_splits.json`) and exact top-100 ground truth (`gt/{ds}/{split}_I.npy`), in manifest order. Query vectors for train/val/cal come from the learn file, test from the official query file.
 ''')
 
 code('''
@@ -251,8 +263,8 @@ print(open(f'{BIN}/BUILD_INFO.json').read())
 ''')
 
 md('''
-## 5. Graphs on SIFT1M
-Every graph is stored in its native format plus a CSR copy (`indexes/week3_csr/sift_{graph}.npz`: `offsets`, `neighbors`, `entry`, and for HNSW the raw upper-layer arrays) that later weeks load straight into `gtrace.Graph`. Metadata (parameters, build time, threads, entry point, degree statistics, reachability from the entry) goes next to each graph as `.json`.
+## 5. Graphs
+Every graph is stored in its native format plus a CSR copy (`indexes/week3_csr/{ds}_{graph}.npz`: `offsets`, `neighbors`, `entry`, and for HNSW the raw upper-layer arrays) that later weeks load straight into `gtrace.Graph`. Metadata (parameters, build time, threads, entry point, degree statistics, reachability from the entry) goes next to each graph as `.json`.
 
 **Seeds and determinism.** None of the three builders is deterministic when multi-threaded (HNSW insertion order, Vamana's parallel passes, NN-Descent's `rand()`-seeded sampling), so each graph is built once and reused from Drive; the saved files are the reference.
 ''')
@@ -292,18 +304,43 @@ def graph_meta(name, off, nbr, entry, extra):
 ''')
 
 md('''
-### 5a. HNSW (week-1 index, M=16, efConstruction=500)
-Loaded from `indexes/sift_hnsw_M16_efc500.faissindex`. Its base layer becomes the CSR graph and the upper layers are kept for the descent. The "entry point" recorded is Faiss's top-level entry; the base-layer entry is query dependent.
+### 5a. HNSW (M=16, efConstruction=500)
+SIFT1M: the week-1 index `indexes/sift_hnsw_M16_efc500.faissindex`. GIST1M: Li et al.'s own index from week 2 (`indexes/gist_hnsw_M16_efc500_lifork.faissindex`, written by their Faiss 1.5.2 fork), read with current Faiss; if that fails, an index with the same parameters is built with current Faiss and cached as `indexes/gist_hnsw_M16_efc500.faissindex`. Its base layer becomes the CSR graph and the upper layers are kept for the descent. The "entry point" recorded is Faiss's top-level entry; the base-layer entry is query dependent.
 ''')
 
 code('''
+def hnsw_index_path():
+    """Path of the HNSW index this dataset uses, building one with current Faiss if needed (GIST1M fallback)."""
+    if DS == 'sift':
+        return f'{W3_INDEX}/sift_hnsw_M16_efc500.faissindex'
+    li, own = f'{W3_INDEX}/gist_hnsw_M16_efc500_lifork.faissindex', f'{W3_INDEX}/gist_hnsw_M16_efc500.faissindex'
+    if os.path.exists(own):
+        return own
+    if os.path.exists(li):
+        try:
+            i = faiss.read_index(li)
+            if i.ntotal == N and i.d == DIM and hasattr(i, 'hnsw'):
+                return li
+            print('Li et al. index has the wrong shape:', i.ntotal, i.d)
+        except Exception as e:
+            print('current Faiss cannot read the Li et al. index:', repr(e)[:300])
+    print('building HNSW (M=16, efConstruction=500) with current Faiss ...')
+    t = time.time()
+    faiss.omp_set_num_threads(NTHREADS)
+    i = faiss.IndexHNSWFlat(DIM, 16); i.hnsw.efConstruction = 500; i.add(BASE)
+    secs = time.time() - t
+    faiss.write_index(i, f'{LOCAL}/hnsw_tmp.faissindex'); shutil.copy(f'{LOCAL}/hnsw_tmp.faissindex', own)
+    json.dump({'faiss': faiss.__version__, 'build_seconds': secs, 'threads': NTHREADS}, open(own + '.json', 'w'))
+    return own
+
 with stage('5a_hnsw'):
+    HNSW_PATH = hnsw_index_path()
     if not os.path.exists(csr_path('hnsw')):
-        HNSW_PATH = f'{W3_INDEX}/sift_hnsw_M16_efc500.faissindex'
-        assert os.path.exists(HNSW_PATH), 'week-1 HNSW index missing'
+        assert os.path.exists(HNSW_PATH), 'HNSW index missing (week 1 for SIFT1M)'
         idx = faiss.read_index(HNSW_PATH)
         off, nbr, upper = gio.hnsw_arrays(idx)
         wk1 = json.load(open(HNSW_PATH + '.json')) if os.path.exists(HNSW_PATH + '.json') else {}
+        if HNSW_PATH.endswith('_lifork.faissindex'): wk1.setdefault('faiss', "1.5.2 (Li et al. fork, authors' index)")
         meta = graph_meta('hnsw', off, nbr, upper['entry_point'],
                           {'builder': f'faiss IndexHNSWFlat {wk1.get("faiss", "")}', 'params': {'M': 16, 'efConstruction': 500},
                            'build_seconds': wk1.get('build_seconds'), 'threads': wk1.get('threads'),
@@ -347,7 +384,7 @@ print(GMETA['vamana'])
 
 md('''
 ### 5c. NSG (reference implementation on an approximate kNN graph)
-efanna NN-Descent kNN graph (K=200, L=200, iter=10, S=10, R=100), then NSG with L=40, R=50, C=500: the settings the NSG README gives for SIFT1M. The kNN graph (~800 MB) stays on local disk; only the NSG graph is saved. The entry is NSG's navigating node, and the shared traversal starts from that single node (the reference search also seeds its pool with random nodes; holding one entry routine fixed across policies is what the proposal asks for).
+efanna NN-Descent kNN graph (K=200, L=200, iter=10, S=10, R=100), then NSG with L=40, R=50, C=500: the settings the NSG README gives for SIFT1M. For GIST1M the README's settings are K=400, L=400, iter=12, S=15, R=100 and L=60, R=70, C=500; the authors publish that exact kNN graph (`gist_400nn.graph`), so it is downloaded and size-checked first, and built with NN-Descent only if the download fails. The kNN graph (0.8 to 1.6 GB) stays on local disk; only the NSG graph is saved. The entry is NSG's navigating node, and the shared traversal starts from that single node (the reference search also seeds its pool with random nodes; holding one entry routine fixed across policies is what the proposal asks for).
 ''')
 
 code('''
@@ -359,11 +396,22 @@ with stage('5c_nsg'):
         if not os.path.exists(NSG_PATH):
             if not os.path.exists(FVECS): gio.write_fvecs(FVECS, BASE)
             knn = f'{LOCAL}/{DS}_efanna_K{NSG["K"]}.knng'
+            knn_src = 'efanna NN-Descent (built here)'
+            if DS == 'gist' and not SMOKE and not os.path.exists(knn):
+                url = 'http://downloads.zjulearning.org.cn/nsg/gist_400nn.graph'
+                r = subprocess.run(['wget', '-q', '--timeout=60', '--tries=3', '-O', knn + '.part', url])
+                want = N * (1 + NSG['K']) * 4
+                if r.returncode == 0 and os.path.getsize(knn + '.part') == want:
+                    os.rename(knn + '.part', knn); knn_src = url + ' (NSG authors, same settings)'
+                    print("downloaded the authors' GIST1M kNN graph")
+                else:
+                    print('kNN graph download failed; building it with NN-Descent (slow on GIST1M)')
+                    if os.path.exists(knn + '.part'): os.remove(knn + '.part')
             secs = gio.build_nsg(BIN, BIN, FVECS, knn, f'{LOCAL}/{NSG_NAME}.nsg', log_dir=LOCAL, **NSG)
             shutil.copy(f'{LOCAL}/{NSG_NAME}.nsg', NSG_PATH)
             for lg in ['efanna_knn.log', 'nsg_build.log']:
                 if os.path.exists(f'{LOCAL}/{lg}'): shutil.copy(f'{LOCAL}/{lg}', f'{W3_INDEX}/{NSG_NAME}.{lg}')
-            json.dump({**secs, 'threads': NTHREADS}, open(NSG_PATH + '.time.json', 'w'))
+            json.dump({**secs, 'threads': NTHREADS, 'knn_source': knn_src}, open(NSG_PATH + '.time.json', 'w'))
         tinfo = json.load(open(NSG_PATH + '.time.json'))
         off, nbr, ep, hdr = gio.load_nsg_graph(NSG_PATH, N)
         meta = graph_meta('nsg', off, nbr, ep,
@@ -386,8 +434,8 @@ for name, m in GMETA.items():
                  'build_minutes': round((m.get('build_seconds') or (m.get('knn_seconds', 0) + m.get('nsg_seconds', 0)) or float('nan')) / 60, 1),
                  'threads': m.get('threads')})
 graphs_df = pd.DataFrame(rows)
-graphs_df.to_csv(f'{W3_RESULTS}/graphs.csv', index=False)
-json.dump(GMETA, open(f'{W3_RESULTS}/graphs.json', 'w'), indent=2, default=str)
+graphs_df.to_csv(f'{W3_RESULTS}/{PFX}graphs.csv', index=False)
+json.dump(GMETA, open(f'{W3_RESULTS}/{PFX}graphs.json', 'w'), indent=2, default=str)
 graphs_df
 ''')
 
@@ -395,7 +443,7 @@ md('''
 ## 6. Fixed-width baselines
 For every graph and width L in the grid, one shared fixed-width search per query returns the top min(L, 100), so recall@1, @10 and @100 come from the same run (recall@100 only for L ≥ 100). Test queries run single-threaded so per-query latency is meaningful; val and cal run multi-threaded (latency left empty). HNSW's native Faiss search is swept on test as a cross-check of the shared implementation.
 
-Outputs: `results/week3/fixed_width_{graph}_{split}.csv` (means) and per-query arrays `traces/week3/sift/{graph}/fixed_width/{split}.npz` (`L_grid`, `rec1`, `rec10`, `rec100` [nL, Q], `ndis`, `upper_ndis`, `hops`, `latency_ms`, `end_reason`).
+Outputs: `results/week3/fixed_width_{graph}_{split}.csv` (means; GIST1M files carry a `gist_` prefix) and per-query arrays `traces/week3/{ds}/{graph}/fixed_width/{split}.npz` (`L_grid`, `rec1`, `rec10`, `rec100` [nL, Q], `ndis`, `upper_ndis`, `hops`, `latency_ms`, `end_reason`).
 ''')
 
 code('''
@@ -408,7 +456,7 @@ def overlap(I, G, k):
     return out
 
 def fixed_width_sweep(name, split):
-    csv = f'{W3_RESULTS}/fixed_width_{name}_{split}.csv'
+    csv = f'{W3_RESULTS}/{PFX}fixed_width_{name}_{split}.csv'
     npz = f'{W3_TRACES}/{name}/fixed_width/{split}.npz'
     if os.path.exists(csv) and os.path.exists(npz):
         return pd.read_csv(csv)
@@ -446,9 +494,9 @@ with stage('6_fixed_width'):
             t = time.time(); FW[(name, split)] = fixed_width_sweep(name, split)
             print(f'{name}/{split}: {time.time() - t:.0f}s')
     # native Faiss HNSW on test, same widths
-    nat_csv = f'{W3_RESULTS}/fixed_width_hnsw_native_test.csv'
+    nat_csv = f'{W3_RESULTS}/{PFX}fixed_width_hnsw_native_test.csv'
     if not os.path.exists(nat_csv):
-        idx = faiss.read_index(f'{W3_INDEX}/sift_hnsw_M16_efc500.faissindex')
+        idx = faiss.read_index(HNSW_PATH)
         faiss.omp_set_num_threads(1)
         Q, G = QS['test'], GTI['test']
         rows = []
@@ -495,8 +543,8 @@ def style(ax, title, xlabel, ylabel):
 
 def save(fig, stem):
     for ext in ['png', 'pdf']:
-        fig.savefig(f'{W3_RESULTS}/{stem}.{ext}', dpi=300, bbox_inches='tight')
-    print('saved', f'{W3_RESULTS}/{stem}.png/.pdf')
+        fig.savefig(f'{W3_RESULTS}/{PFX}{stem}.{ext}', dpi=300, bbox_inches='tight')
+    print('saved', f'{W3_RESULTS}/{PFX}{stem}.png/.pdf')
 
 for xcol, xlabel, stem in [('ndis', 'mean base-layer distance evaluations', 'fixed_width_recall_vs_ndis'),
                            ('latency_ms', 'mean single-thread latency (ms)', 'fixed_width_recall_vs_latency')]:
@@ -512,14 +560,14 @@ for xcol, xlabel, stem in [('ndis', 'mean base-layer distance evaluations', 'fix
         ax.set_xscale('log')
         style(ax, f'Recall@{k}', xlabel, f'mean recall@{k}')
     axes[0].legend(frameon=False, fontsize=8, loc='lower right')
-    fig.suptitle('Fixed-width best-first search on SIFT1M, 10k official queries, shared traversal',
+    fig.suptitle(f'Fixed-width best-first search on {DS_LABEL}, {len(QS["test"]):,} official queries, shared traversal',
                  x=0.01, ha='left', color=INK, fontsize=12)
     fig.tight_layout(); save(fig, stem); plt.show()
 ''')
 
 md('''
 ## 7. Trace collection
-For each graph and split, queries are traced in chunks with beam L=2048 and a cap of 8,192 base-layer evaluations, logging k = 1, 10 and 100 from the same traversal. One shard per (graph, k, split): `traces/week3/sift/{graph}/k{k}/{split}.npz` plus a `.json` with the metadata. Shards that already exist are skipped.
+For each graph and split, queries are traced in chunks with beam L=2048 and a cap of 8,192 base-layer evaluations (65,536 on GIST1M), logging k = 1, 10 and 100 from the same traversal. One shard per (graph, k, split): `traces/week3/{ds}/{graph}/k{k}/{split}.npz` plus a `.json` with the metadata. Shards that already exist are skipped.
 
 Per checkpoint: `qrow` (row in manifest/GT order), `ckpt` (= ndis // 128), `ndis`, `n_hit`, `n_res`, `feats` [N, 24] float32. Per query: `q_start`, `q_len`, `q_end_reason` (0 frontier exhausted, 1 cap), `q_final_ndis`, `q_final_hit`, `q_upper_ndis`, `disc` [Q, k] (base-layer ndis at which the r-th exact neighbour was first evaluated, −1 never). Labels: `gio.gain_labels(shard, k)`.
 ''')
@@ -544,7 +592,7 @@ def collect(name, split):
                 'distance': 'squared L2 (float32)', 'feature_names': list(gt.FEATURE_NAMES),
                 'entry_point': GMETA[name]['entry_point'], 'graph_file': GMETA[name]['graph_file'],
                 'csr_file': csr_path(name), 'build_params': GMETA[name]['params'],
-                'gtrace_sha': GTRACE_SHA, 'row_order': 'split manifest order (gt/sift/{split}_I.npy)',
+                'gtrace_sha': GTRACE_SHA, 'row_order': f'split manifest order (gt/{DS}/{split}_I.npy)',
                 'end_reason': {'0': 'frontier exhausted', '1': 'cap'}}
         tmp = f'{LOCAL}/shard_{name}_{k}_{split}.npz'
         gio.save_shard(tmp, tr, k, meta)
@@ -599,7 +647,7 @@ for name in GRAPHS:
                          'y128_masked': float(1 - labels[128][1].mean()), 'y512_masked': float(1 - labels[512][1].mean()),
                          'shard_MB': round(os.path.getsize(p) / 2**20, 1)})
 trace_df = pd.DataFrame(rows)
-trace_df.to_csv(f'{W3_RESULTS}/trace_summary.csv', index=False)
+trace_df.to_csv(f'{W3_RESULTS}/{PFX}trace_summary.csv', index=False)
 print('total trace size on Drive: %.2f GB' % (trace_df['shard_MB'].sum() / 1024))
 trace_df.round(4)
 ''')
@@ -616,7 +664,7 @@ for ax, k in zip(axes, [1, 10, 100]):
     ax.set_xscale('log', base=2)
     style(ax, f'k = {k} (validation)', 'base-layer distance evaluations', f'mean recall@{k}')
 axes[0].legend(frameon=False, fontsize=8, loc='lower right')
-fig.suptitle('Recall along the wide traces (lines) and fixed-width end points (dots), SIFT1M',
+fig.suptitle(f'Recall along the wide traces (lines) and fixed-width end points (dots), {DS_LABEL}',
              x=0.01, ha='left', color=INK, fontsize=12)
 fig.tight_layout(); save(fig, 'trace_recall_vs_work'); plt.show()
 
@@ -634,12 +682,12 @@ fig.tight_layout(); save(fig, 'oracle_stop_distribution'); plt.show()
 
 md('''
 ## End of week 3
-On Drive: Vamana and NSG graphs with metadata, CSR copies of all three graphs (`indexes/week3_csr/`), fixed-width per-query sweeps and trace shards for every graph, split and k (`traces/week3/sift/`), and tables and figures in `results/week3/` (`graphs.csv`, `fixed_width_*.csv`, `trace_summary.csv`, `stage_times.json`, PNG + PDF figures). Next (week 4): learned-tree and neural models on these traces.
+On Drive: Vamana and NSG graphs with metadata, CSR copies of all three graphs (`indexes/week3_csr/`), fixed-width per-query sweeps and trace shards for every graph, split and k (`traces/week3/{ds}/`), and tables and figures in `results/week3/` (GIST1M files prefixed `gist_`: `graphs.csv`, `fixed_width_*.csv`, `trace_summary.csv`, `stage_times.json`, PNG + PDF figures). Next (week 4): learned-tree and neural models on these traces.
 ''')
 
 code('''
 print(json.dumps(TIMES, indent=2))
-print(sorted(os.listdir(W3_RESULTS)))
+print(sorted(f for f in os.listdir(W3_RESULTS) if f.startswith(PFX) or not PFX))
 ''')
 
 nb = {'cells': cells,

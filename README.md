@@ -50,6 +50,12 @@ candidate queue at very large `efSearch`, not from stopping earlier. Details: [`
   <img src="docs/img/frontier_k100.png" width="900" alt="SIFT1M k=100 recall@100 against distance evaluations for each stopping rule on HNSW, Vamana and NSG">
 </p>
 
+**On GIST1M (960-d), learned stopping does give a wall-clock speedup, and it grows as k shrinks.** Repeating weeks 3–5
+on GIST1M for all three graphs, the distilled MLP rule is **1.06–1.43× faster than fixed width at matched recall at
+k = 1**, 1.00–1.12× at k = 10 and at break-even (0.90–1.03×) at k = 100; at k = 1 and 10 non-learned stopping rules
+reach at most 1.10×. Without the two beam-width features the rule also works inside a bounded beam. Details:
+[`results/week5_gist/`](results/week5_gist/README.md) and report Section 7.
+
 ## Repository layout
 
 | Path | What it is |
@@ -84,6 +90,18 @@ Run the notebooks in order, since each reads what the previous ones wrote.
 | Week 4 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arrxy/graph-ann/blob/main/week4_models.ipynb) | T4 GPU (High-RAM for transfer) | Trains with batch 2048 and lr 3e-3. Pooled models take ~2.5–4 h; `RUN_TRANSFER = True` adds ~8–12 h |
 | Week 5 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arrxy/graph-ann/blob/main/week5_evaluation.ipynb) | CPU High-RAM | Compiles the live-timing extension; no GPU needed |
 
+### GIST1M run (weeks 3 to 5)
+
+[`gist_run.ipynb`](gist_run.ipynb) repeats weeks 3 to 5 on GIST1M (HNSW, Vamana, NSG; k = 1, 10, 100; plus a k = 100
+model without the two beam-width features). It runs the same notebooks with papermill, switched by the environment
+variables `ANN_DS=gist`, `ANN_K` and `ANN_FEATURES`; GIST1M outputs carry a `gist_` prefix in `results/week3/` and
+`results/week4/` and go to `results/week5_gist/` and `results/week5_gist_nobeam/`.
+
+- **Colab:** GPU High-RAM runtime, run the Drive cell, then Run all. Needs the week-1 GIST1M files and the week-2 index on Drive.
+- **Lambda Cloud (or any Ubuntu GPU box, no Drive):** `git clone -b gist1m-learned-stopping https://github.com/arrxy/graph-ann && cd graph-ann && bash tools/lambda_gist.sh`.
+  [`tools/prepare_gist_data.py`](tools/prepare_gist_data.py) recreates the week-1 GIST1M data, splits and ground truth
+  with the week-1 recipe and downloads Li et al.'s HNSW index, then the driver runs everything into `~/ann_project`.
+
 Outside Colab, each notebook uses `$ANN_ROOT` instead of Drive, and the `W3_SMOKE=1`, `W4_SMOKE=1` and
 `W5_SMOKE=1` switches run it end to end on small synthetic data.
 
@@ -110,8 +128,8 @@ without `--dry-run`. Prediction arrays are not uploaded.
 
 ## Limitations
 
-- The neural and cross-graph study ran on **SIFT1M only**. GIST1M results are the week-2 HNSW top-1 replication.
-- **One seed (17) and k = 100 only** for the learned models; k = 1 and k = 10 have non-learned baselines only.
+- Cross-graph transfer and the oracle analysis are **SIFT1M only**; the GIST1M rerun trained pooled models and used a rebuilt HNSW index.
+- **One seed (17).** On SIFT1M learned models exist for k = 100 only; GIST1M has k = 1, 10 and 100.
 - Calibrated learned rules land **up to 0.0011 below** their mean-recall targets on test, which counts as a miss
   under the pre-registered rule.
 - Work, oracle and transfer results **replay rules on traces**. Replay matches live search for the wide beam, but a
