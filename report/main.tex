@@ -27,7 +27,7 @@
 \maketitle
 
 \begin{abstract}
-Graph-based approximate nearest neighbor (ANN) indexes usually search every query with the same candidate width, although queries differ widely in how much work they need. Li et al.\ (SIGMOD 2020) showed that a gradient-boosted model, consulted once during an HNSW search, can set a per-query work budget and cut latency at matched recall@1. This project (1) reproduces that result on GIST1M with the authors' own index and code, (2) extends the comparison to Vamana and NSG on SIFT1M and to top-100 retrieval, and (3) tests whether a small neural network that predicts the \emph{future gain} of continuing the search, distilled from a Transformer teacher, improves on budget- and recall-predicting rules. The replication succeeds: latency falls 23\% at recall@1 0.95 and 33\% at 0.99 (paper: 18\% and 43\%), with the same fixed-width settings and model multipliers as the authors. At top-100 on SIFT1M, every learned rule reduces distance evaluations relative to a fixed beam; at a matched recall of 0.99 the future-gain models use 5--9\% fewer evaluations than fixed width and are within 7--9\% of a per-query oracle, so the remaining headroom is small. Distillation gives no measurable benefit over the same MLP trained on labels alone. The original top-1 budget model transfers poorly to top-100 (up to 1.9$\times$ the work of fixed width). Models trained on two graphs transfer to the third, but their thresholds do not; recalibrating the threshold on the target graph restores the target recall. Finally, the saved work did not become a CPU speedup in our implementation: live search with the MLP rule ran at 0.56--0.83$\times$ the speed of fixed width, and 0.70--1.06$\times$ with a leaner feature observer, because tracking features costs more per evaluation than the evaluations saved.
+Graph-based approximate nearest neighbor (ANN) indexes usually search every query with the same candidate width, although queries differ widely in how much work they need. Li et al.\ (SIGMOD 2020) showed that a gradient-boosted model, consulted once during an HNSW search, can set a per-query work budget and cut latency at matched recall@1. This project (1) reproduces that result on GIST1M with the authors' own index and code, (2) extends the comparison to Vamana and NSG on SIFT1M and to top-100 retrieval, and (3) tests whether a small neural network that predicts the \emph{future gain} of continuing the search, distilled from a Transformer teacher, improves on budget- and recall-predicting rules. The replication succeeds: latency falls 23\% at recall@1 0.95 and 33\% at 0.99 (paper: 18\% and 43\%), with the same fixed-width settings and model multipliers as the authors. At top-100 on SIFT1M, every learned rule reduces distance evaluations relative to a fixed beam; at a matched recall of 0.99 the future-gain models use 5--9\% fewer evaluations than fixed width and are within 7--9\% of a per-query oracle, so the remaining headroom is small. Distillation gives no measurable benefit over the same MLP trained on labels alone. The original top-1 budget model transfers poorly to top-100 (up to 1.9$\times$ the work of fixed width). Models trained on two graphs transfer to the third, but their thresholds do not; recalibrating the threshold on the target graph restores the target recall. Finally, the saved work did not become a CPU speedup in our implementation: live search with the MLP rule ran at 0.56--0.83$\times$ the speed of fixed width, and 0.70--1.06$\times$ with a leaner feature observer, because tracking features costs more per evaluation than the evaluations saved. Repeating the study on GIST1M (960 dimensions) at $k=1$, 10 and 100 changes that picture: at matched recall the MLP rule is 1.06--1.43$\times$ faster than fixed width in live search at $k=1$, 1.00--1.12$\times$ at $k=10$ and at break-even (0.90--1.03$\times$) at $k=100$, and removing the two beam-width features lets it run inside a bounded beam without missing the recall target.
 \end{abstract}
 
 \section{Introduction}
@@ -43,7 +43,7 @@ This project asks three questions, as set out in the proposal:
   \item \textbf{Neural stopping.} Does predicting how many more true neighbors the search will find in the next $H$ evaluations improve the recall--work trade-off, and does a small MLP distilled from a Transformer teacher keep enough of the teacher's accuracy to give an end-to-end CPU speedup?
 \end{enumerate}
 
-Section~\ref{sec:related} reviews related work, Section~\ref{sec:setup} describes data, graphs and traces, Section~\ref{sec:replication} reports the replication, Section~\ref{sec:models} the stopping models, and Section~\ref{sec:eval} the held-out evaluation. Section~\ref{sec:discussion} discusses limitations and deviations from the proposal. All code and results are in the project repository (\url{https://github.com/arrxy/graph-ann}); every number below is read from the CSV files under \texttt{results/} by \texttt{report/make\_assets.py}.
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:setup} describes data, graphs and traces, Section~\ref{sec:replication} reports the replication, Section~\ref{sec:models} the stopping models, and Section~\ref{sec:eval} the held-out evaluation, and Section~\ref{sec:gist} repeats the study on GIST1M. Section~\ref{sec:discussion} discusses limitations and deviations from the proposal. All code and results are in the project repository (\url{https://github.com/arrxy/graph-ann}); every number below is read from the CSV files under \texttt{results/} by \texttt{report/make\_assets.py}.
 
 \section{Related work}
 \label{sec:related}
@@ -298,26 +298,94 @@ Target & Graph & FW recall & FW & Traced MLP & FW & Lean MLP & $L$ & Hyb.\ recal
 \end{tabular}}
 \end{table}
 
+\section{GIST1M: expensive distances and small $k$}
+\label{sec:gist}
+
+The SIFT1M result leaves open whether learned stopping can pay for itself anywhere. Three conditions should favour it: expensive distances, so that the fixed cost of features and model calls per checkpoint is small relative to the evaluations saved; small $k$, where many queries are done early while a global beam keeps going; and a wide spread of per-query difficulty. GIST1M (960 dimensions, about 7$\times$ the cost per distance) has all three: in week 2 the work to find the first true neighbour had a median of 404 evaluations and a 99th percentile near 12,000. We therefore repeated weeks 3 to 5 on GIST1M for all three graphs at $k = 1$, 10 and 100.
+
+\paragraph{Setup.} The pipeline is unchanged except for the dataset switch: 40,000 train, 5,000 validation, 5,000 calibration and the 1,000 official test queries (the week-1 splits); the same beam $L=2{,}048$ with a work cap of 65,536 evaluations, which no trace reached; pooled models (all three graphs) at each $k$, no transfer sets; and live timing at $k=1$, 10, 100 with 5 interleaved single-thread repeats. Table~\ref{tab:gistgraphs} lists the graphs. NSG uses its README's GIST1M settings. HNSW was rebuilt with current Faiss (M=16, efConstruction=500) because Li et al.'s index was not used in this run; its base layer reaches 97.9\% of nodes from the top-level entry, and fixed width tops out at recall@100 0.989 at $L=2{,}048$, so HNSW has no $k=100$, 0.99 operating point. Everything ran on one Lambda Cloud VM (30 vCPUs, A10 GPU) in about 5 hours.
+
+\begin{table}[t]
+\centering
+\small
+\caption{GIST1M graphs. Reachable: share of nodes reachable from the entry point in the base layer.}
+\label{tab:gistgraphs}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{l l r r r}
+\toprule
+Graph & Parameters & Avg.\ degree & Reachable & Build (min) \\
+\midrule
+\csname @@input\endcsname tables/gist_graphs.tex
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Live latency.} Table~\ref{tab:gistlat} compares the distilled MLP rule (lean observer, wide beam) with fixed width. The fixed beam moves in coarse steps of $L$ and overshoots its targets (0.959--0.966 at 0.95), so the speedup over the calibrated width overstates the gain. The \emph{matched-recall speedup} instead interpolates the fixed-width test curve (log latency against recall, same VM, scaled to the live fixed-width timing) at the MLP's own test recall; it is the number we report. Figure~\ref{fig:gistk} plots it against $k$.
+
+\begin{table}[t]
+\centering
+\small
+\caption{GIST1M live single-thread latency on the 1,000 test queries (ms per query, mean of 5 interleaved repeats). FW: fixed width at its calibrated $L$. Speedup: FW / MLP latency. Matched: speedup over fixed width interpolated to the MLP's recall. Work: MLP distance evaluations over interpolated fixed width. Best non-learned: speedup of the fastest of fixed budget and patience over FW (its rule and test recall). $^\dagger$ below target by more than 0.0005.}
+\label{tab:gistlat}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{r l c c r c r r r r l}
+\toprule
+$k$ & Graph & Target & FW recall & FW ms & MLP recall & MLP ms & Speedup & Matched & Work & Best non-learned \\
+\midrule
+\csname @@input\endcsname tables/gist_latency.tex
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{gist_speedup_vs_k.pdf}
+\caption{GIST1M: live speedup of the distilled MLP rule over fixed width at matched recall, by $k$ (HNSW has no $k=100$, 0.99 point).}
+\label{fig:gistk}
+\end{figure}
+
+\textbf{Learned stopping gives a real wall-clock speedup on GIST1M, and it grows as $k$ shrinks.} At matched recall the MLP rule is 1.06--1.43$\times$ faster than fixed width at $k=1$ (1.33$\times$ on HNSW and 1.43$\times$ on Vamana at 0.99), 1.00--1.12$\times$ at $k=10$, and 0.90--1.03$\times$ at $k=100$, where it is roughly at break-even. On SIFT1M at $k=100$ the same rule ran at 0.70--1.06$\times$ against the calibrated width. The work ratios follow the same order (0.64--0.85 at $k=1$, 0.81--0.89 at $k=10$, 0.87--0.96 at $k=100$), and the gap between work and time is now small: with 960-dimensional distances the per-checkpoint overhead costs a few percent instead of more than the savings. Against the non-learned rules the MLP rule is clearly better at small $k$: patience and fixed budget reach at most 1.10$\times$ over the calibrated width at $k=1$ and 10, where the MLP reaches 1.12--1.57$\times$. At $k=100$ patience is close (0.98--1.18$\times$), and the pre-registered paired test at $k=100$, 0.95 gives the MLP only a 1.01--1.03$\times$ edge over it.
+
+\paragraph{Width-independent features.} The hybrid rule (MLP inside a bounded beam) missed its recall target on SIFT1M because two features depend on the beam width. Retraining the $k=100$ models without frontier size and the frontier-minimum ratio (zeroed inputs, everything else unchanged) fixes this on GIST1M (Table~\ref{tab:gistnobeam}): the hybrid now meets 0.95 on all three graphs, at 1.12--1.29$\times$ the calibrated fixed width. The wide-beam rule's work and latency change by under 2\%, so the two features carried little information. As at $k=100$ generally, most of that speedup is the fixed beam's overshoot (the formal test fails recall non-inferiority against fixed width at 0.966).
+
+\begin{table}[t]
+\centering
+\small
+\caption{GIST1M, $k=100$: hybrid rule (lean MLP inside a fixed-width beam of width $L$, jointly calibrated) with all 24 features and without the two beam-width features. Speedup over fixed width at its calibrated width. $^\dagger$ below target.}
+\label{tab:gistnobeam}
+\begin{tabular}{c l r r r r r r}
+\toprule
+ & & \multicolumn{3}{c}{All features} & \multicolumn{3}{c}{No beam-width features} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Target & Graph & $L$ & Recall & Speedup & $L$ & Recall & Speedup \\
+\midrule
+\csname @@input\endcsname tables/gist_nobeam.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Caveats.} Several calibrated MLP settings land just below their targets on test (most by under 0.001; NSG at $k=1$, 0.99 by 0.005), which the matched-recall comparison accounts for but the strict pre-registered rule does not. The test set has 1,000 queries, so recall differences of a few thousandths are within noise. HNSW is a rebuilt index and NSG's 0.99 targets at $k=100$ are missed by 0.001.
+
 \section{Discussion and limitations}
 \label{sec:discussion}
 
-\paragraph{Summary of findings.} (1) The Li et al.\ result replicates on the authors' own GIST1M index and code: 23\% and 33\% lower latency at recall@1 0.95 and 0.99, with identical baseline settings, although at 0.999 most of the gain comes from Faiss's candidate queue rather than from fewer evaluations. (2) At top-100 on SIFT1M, per-checkpoint learned rules sit close to a per-query oracle: at matched 0.99 recall they save 5--9\% of distance evaluations over fixed width and leave a few percent of headroom. Larger savings at 0.95 are mostly an artifact of the fixed-width floor $L\ge k$. (3) The model family matters little: future-gain predictors (Transformer, MLP, LightGBM) are slightly better than current-recall and retargeted budget predictors, while a top-1 budget transferred to top-100 is the worst learned rule. (4) Distilling the Transformer into the MLP gives no measurable gain over training the MLP on labels. (5) Models transfer across graphs, thresholds do not. (6) In our C++ implementation, the work saved does not pay for the feature tracking, so learned stopping is slower than a plain fixed beam end to end.
+\paragraph{Summary of findings.} (1) The Li et al.\ result replicates on the authors' own GIST1M index and code: 23\% and 33\% lower latency at recall@1 0.95 and 0.99, with identical baseline settings, although at 0.999 most of the gain comes from Faiss's candidate queue rather than from fewer evaluations. (2) At top-100 on SIFT1M, per-checkpoint learned rules sit close to a per-query oracle: at matched 0.99 recall they save 5--9\% of distance evaluations over fixed width and leave a few percent of headroom. Larger savings at 0.95 are mostly an artifact of the fixed-width floor $L\ge k$. (3) The model family matters little: future-gain predictors (Transformer, MLP, LightGBM) are slightly better than current-recall and retargeted budget predictors, while a top-1 budget transferred to top-100 is the worst learned rule. (4) Distilling the Transformer into the MLP gives no measurable gain over training the MLP on labels. (5) Models transfer across graphs, thresholds do not. (6) On SIFT1M at $k=100$, the work saved does not pay for the feature tracking in our C++ implementation, so learned stopping is slower than a plain fixed beam end to end. (7) On GIST1M, where distances cost 7$\times$ more, it pays: 1.06--1.43$\times$ faster than fixed width at matched recall at $k=1$, up to 1.12$\times$ at $k=10$, break-even at $k=100$.
 
 The broader picture is that learned stopping is near-optimal on what it controls, but how much it can win depends on the dataset and on $k$. On GIST1M at top-1 the distribution of required work is long-tailed and Li et al.'s single prediction saves a third of the latency; on SIFT1M at top-100 the oracle itself saves only 16--33\% over a calibrated beam, and the learned rules capture most of that.
 
 \paragraph{Limitations.}
 \begin{itemize}
-  \item \textbf{One dataset for the main study.} The cross-graph and neural experiments ran on SIFT1M only. GIST1M traces for the three graphs were not generated, so the GIST1M rows are the week-2 HNSW top-1 replication only, measured with a different harness.
-  \item \textbf{One seed and $k=100$ only.} Models used seed 17; the planned sensitivity runs with seeds 31 and 47 were not done. Learned models were trained at $k=100$ only; $k=1$ and $k=10$ have baselines only.
+  \item \textbf{Scope by dataset.} Cross-graph transfer and the oracle analysis are reported for SIFT1M only; the GIST1M run (Section~\ref{sec:gist}) trained pooled models only, with a rebuilt HNSW index, and has 1,000 test queries.
+  \item \textbf{One seed.} Models used seed 17; the planned sensitivity runs with seeds 31 and 47 were not done. On SIFT1M learned models were trained at $k=100$ only; $k=1$ and $k=10$ learned models exist for GIST1M.
   \item \textbf{Strict target misses.} Calibrated learned rules land up to 0.0011 below their mean-recall targets on test. Under the pre-registered rule no learned method ``reaches'' 0.95, so the non-inferiority half of every planned comparison fails before latency is considered.
   \item \textbf{Replay versus live search.} Sections on work, oracle and transfer replay rules on traces. Replay and live search agree when the beam is wide (identical evaluation counts for the wide-beam MLP rule), but the hybrid rule showed that a model trained on wide-beam features does not carry over to a narrow beam.
   \item \textbf{Baselines not run.} Distance Adaptive Beam Search~\citep{aljazzazi2025dabs} was planned but not implemented; LightGBM rules were evaluated by replay only (no C++ inference in the live loop). The lottery-ticket pruning stretch experiment was not attempted.
-  \item \textbf{Shared hardware.} All timing ran on Colab VMs; absolute latencies vary between sessions, so the report compares methods only within one interleaved run.
+  \item \textbf{Shared hardware.} SIFT1M timing ran on Colab VMs and GIST1M timing on one Lambda Cloud VM; absolute latencies vary between sessions, so the report compares methods only within one interleaved run.
 \end{itemize}
 
-\paragraph{Deviations from the proposal.} Training used batch size 2048 and learning rate $3\times10^{-3}$ instead of 256 and $10^{-3}$, for GPU efficiency (Section~\ref{sec:models}). Splits are smaller than planned because exact duplicates of test queries were removed from the learning set. The GIST1M extension and seed sensitivity were dropped for compute time, as the proposal's fallback allowed.
+\paragraph{Deviations from the proposal.} Training used batch size 2048 and learning rate $3\times10^{-3}$ instead of 256 and $10^{-3}$, for GPU efficiency (Section~\ref{sec:models}). Splits are smaller than planned because exact duplicates of test queries were removed from the learning set. Seed sensitivity was dropped for compute time, as the proposal's fallback allowed. The GIST1M extension was first dropped and then run after the main study on a rented GPU VM (Section~\ref{sec:gist}).
 
-\paragraph{Future work.} The most direct next step is a feature set that does not depend on beam width, so that the rule can run inside a cheap bounded beam, together with a single-pass observer whose per-evaluation cost matches the plain beam's. Repeating the study on GIST1M, where per-query work varies more, would test whether the headroom is larger there, and a per-query recall target would give the oracle and the rules a common objective.
+\paragraph{Future work.} The most direct next step is a feature set that does not depend on beam width, so that the rule can run inside a cheap bounded beam, together with a single-pass observer whose per-evaluation cost matches the plain beam's. The GIST1M results suggest learned stopping is most useful for small $k$ and expensive distances, for example quantised or re-ranked search with high-dimensional embeddings; testing that on modern embedding datasets is the natural extension. A per-query recall target would give the oracle and the rules a common objective.
 
 \paragraph{Reproducibility.} All notebooks run on Google Colab and persist data to Google Drive:
 \begin{itemize}
@@ -325,7 +393,8 @@ The broader picture is that learned stopping is near-optimal on what it controls
   \item \texttt{week2\_li\_replication.ipynb}: the GIST1M replication;
   \item \texttt{week3\_graphs\_traces.ipynb}: graph builds, fixed-width baselines and traces;
   \item \texttt{week4\_models.ipynb}: the stopping models and calibration;
-  \item \texttt{week5\_evaluation.ipynb}: the held-out evaluation and live timing.
+  \item \texttt{week5\_evaluation.ipynb}: the held-out evaluation and live timing;
+  \item \texttt{gist\_run.ipynb} (or \texttt{tools/lambda\_gist.sh} without Drive): weeks 3 to 5 on GIST1M.
 \end{itemize}
 Documentation: \texttt{docs/trace\_schema.md} describes the trace format and \texttt{docs/week4\_models.md} the model outputs. The script \texttt{report/make\_assets.py} generates the tables in this report.
 

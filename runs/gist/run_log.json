@@ -1,0 +1,85 @@
+[
+ {
+  "tag": "week3_gist",
+  "notebook": "week3_graphs_traces.ipynb",
+  "env": {},
+  "minutes": 42.3,
+  "ok": true,
+  "repo_sha": "f0bd4aa",
+  "finished": "2026-12-13 02:36:05"
+ },
+ {
+  "tag": "week4_gist_k100",
+  "notebook": "week4_models.ipynb",
+  "env": {
+   "ANN_K": "100",
+   "ANN_FEATURES": "all",
+   "W4_TRANSFER": "0"
+  },
+  "minutes": 41.7,
+  "ok": true,
+  "repo_sha": "f0bd4aa",
+  "finished": "2026-12-13 03:17:46"
+ },
+ {
+  "tag": "week4_gist_k10",
+  "notebook": "week4_models.ipynb",
+  "env": {
+   "ANN_K": "10",
+   "ANN_FEATURES": "all",
+   "W4_TRANSFER": "0"
+  },
+  "minutes": 41.1,
+  "ok": true,
+  "repo_sha": "f0bd4aa",
+  "finished": "2026-12-13 03:58:49"
+ },
+ {
+  "tag": "week4_gist_k1",
+  "notebook": "week4_models.ipynb",
+  "env": {
+   "ANN_K": "1",
+   "ANN_FEATURES": "all",
+   "W4_TRANSFER": "0"
+  },
+  "minutes": 55.9,
+  "ok": true,
+  "repo_sha": "f0bd4aa",
+  "finished": "2026-12-13 04:54:45"
+ },
+ {
+  "tag": "week4_gist_k100_nobeam",
+  "notebook": "week4_models.ipynb",
+  "env": {
+   "ANN_K": "100",
+   "ANN_FEATURES": "nobeam",
+   "W4_TRANSFER": "0"
+  },
+  "minutes": 44.5,
+  "ok": true,
+  "repo_sha": "f0bd4aa",
+  "finished": "2026-12-13 05:39:15"
+ },
+ {
+  "tag": "week5_gist",
+  "notebook": "week5_evaluation.ipynb",
+  "env": {
+   "ANN_FEATURES": "all"
+  },
+  "minutes": 49.0,
+  "ok": true,
+  "repo_sha": "f0bd4aa",
+  "finished": "2026-12-13 06:28:17"
+ },
+ {
+  "tag": "week5_gist_nobeam",
+  "notebook": "week5_evaluation.ipynb",
+  "env": {
+   "ANN_FEATURES": "nobeam"
+  },
+  "minutes": 26.4,
+  "ok": true,
+  "repo_sha": "f0bd4aa",
+  "finished": "2026-12-13 06:54:43"
+ }
+]
