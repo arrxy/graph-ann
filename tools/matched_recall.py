@@ -17,7 +17,8 @@ ap.add_argument('--ds', default='dbpedia')
 ap.add_argument('--results', default=str(Path(__file__).resolve().parents[1] / 'results'))
 a = ap.parse_args()
 RES = Path(a.results)
-W5 = RES / f'week5_{a.ds}'
+W5 = RES / ('week5' if a.ds == 'sift' else f'week5_{a.ds}')    # SIFT1M: the original run, no suffix
+PFX = '' if a.ds == 'sift' else f'{a.ds}_'
 GL = pd.read_csv(W5 / 'lean_latency_summary.csv')
 GE = pd.read_csv(W5 / 'latency_summary.csv')
 out = []
@@ -27,7 +28,7 @@ for (k, gr, tgt), d in GL.groupby(['k', 'graph', 'target']):
     if not len(fw) or not len(m):
         continue
     fw, m = fw.iloc[0], m.iloc[0]
-    c = pd.read_csv(RES / 'week3' / f'{a.ds}_fixed_width_{gr}_test.csv').dropna(subset=[f'recall@{k}']).sort_values('L')
+    c = pd.read_csv(RES / 'week3' / f'{PFX}fixed_width_{gr}_test.csv').dropna(subset=[f'recall@{k}']).sort_values('L')
     i = int(np.argmin(np.abs(c.ndis.values - fw.ndis_mean)))
     scale = fw.latency_us_mean / (c.latency_ms.iloc[i] * 1e3)
     rc = c[f'recall@{k}'].values

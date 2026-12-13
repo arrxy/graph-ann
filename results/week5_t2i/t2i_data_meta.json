@@ -1,0 +1,42 @@
+{
+ "source": "https://storage.yandexcloud.net/yandex-research/ann-datasets/T2I",
+ "base": "base.1B.fbin rows 0..999999",
+ "test": "query.public.100K.fbin rows 0..999",
+ "learn": "query.learn.50M.fbin rows 0..49999",
+ "modality": "base: Se-ResNeXt-101 image embeddings; queries: DSSM text embeddings",
+ "metric": "inner product, reduced exactly to squared L2: x -> [x, sqrt(M^2-|x|^2)]/M, q -> [q/|q|, 0] (both unit norm); |q'-x'|^2 = 2 - 2<q,x>/(|q| M)",
+ "M": 0.9927581083016697,
+ "dim_raw": 200,
+ "dim": 201,
+ "base_norms": {
+  "min": 0.7584635219070563,
+  "p1": 0.8408149303543543,
+  "median": 0.9768159298217152,
+  "mean": 0.9659217992678848,
+  "p99": 0.9874088498608606,
+  "max": 0.9927581083016697
+ },
+ "learn_query_norms": {
+  "min": 0.9999998204265328,
+  "p1": 0.9999998900093255,
+  "median": 1.0000000000543312,
+  "mean": 0.9999999998801816,
+  "p99": 1.0000001092231794,
+  "max": 1.0000001747355995
+ },
+ "test_query_norms": {
+  "min": 0.999999865377468,
+  "p1": 0.9999999000864866,
+  "median": 1.0000000034522738,
+  "mean": 1.000000001720954,
+  "p99": 1.0000001113241104,
+  "max": 1.0000001427664298
+ },
+ "ood": {
+  "test_top10_agreement_with_raw_inner_product": 1.0,
+  "median_query_nn1_dist": 0.9832329154014587,
+  "median_base_nn1_dist": 0.3670368945251756,
+  "ratio": 2.678839457470446,
+  "note": "squared L2 in the augmented space; ratio >> 1 means queries lie off the base manifold"
+ }
+}
