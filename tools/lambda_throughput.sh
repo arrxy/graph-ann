@@ -19,13 +19,14 @@ echo "== 1. SIFT1M data and model (network only)"
 python tools/prepare_sift_graphs.py --root "$ANN_ROOT" --download-only
 
 wait_idle() {   # no other experiment running and 1-min load below 1.5, three checks in a row a minute apart
+  [ "${ANN_SKIP_WAIT:-0}" = 1 ] && { echo "   ANN_SKIP_WAIT=1: not waiting"; return; }
   local ok=0
   while [ "$ok" -lt 3 ]; do
     if pgrep -f "python.* -m papermill|lambda_(gist|dbpedia|transfer)\.sh|prepare_(gist|dbpedia)_data\.py" > /dev/null \
        || awk '{exit !($1 > 1.5)}' /proc/loadavg; then
-      ok=0; echo "   $(date +%H:%M) busy (load $(cut -d' ' -f1 /proc/loadavg)), waiting"; sleep 300
+      ok=0; echo "   $(date +%H:%M) busy (load $(cut -d' ' -f1 /proc/loadavg)), checking again in 2 min"; sleep 120
     else
-      ok=$((ok + 1)); sleep 60
+      ok=$((ok + 1)); echo "   $(date +%H:%M) idle check $ok/3 (load $(cut -d' ' -f1 /proc/loadavg))"; [ "$ok" -lt 3 ] && sleep 60
     fi
   done
 }
