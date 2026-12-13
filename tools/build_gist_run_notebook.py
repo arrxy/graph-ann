@@ -1,12 +1,12 @@
-"""Generates gist_run.ipynb (or dbpedia_run.ipynb): one notebook that runs the week 3, 4 and 5 notebooks on
-GIST1M (or DBpedia-OpenAI-1M).
+"""Generates gist_run.ipynb (or dbpedia_run.ipynb, t2i_run.ipynb): one notebook that runs the week 3, 4 and 5
+notebooks on GIST1M (or DBpedia-OpenAI-1M, Yandex Text-to-Image-1M).
 
-Run from the repository root: python tools/build_gist_run_notebook.py [--ds gist|dbpedia]
+Run from the repository root: python tools/build_gist_run_notebook.py [--ds gist|dbpedia|t2i]
 """
 import argparse, json, os
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--ds', default='gist', choices=['gist', 'dbpedia'])
+ap.add_argument('--ds', default='gist', choices=['gist', 'dbpedia', 't2i'])
 DS = ap.parse_args().ds
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -192,6 +192,34 @@ Repeats the SIFT1M and GIST1M study on 949k DBpedia entity embeddings from OpenA
             ("WEEK4_RUNS = [(100, 'all'), (10, 'all'), (1, 'all'), (100, 'nobeam')]", "WEEK4_RUNS = [(10, 'all'), (1, 'all'), (100, 'all')]"),
             ("WEEK5_RUNS = ['all', 'nobeam']", "WEEK5_RUNS = ['all']"),
             ('GIST1M', 'DBpedia'), ('gist', 'dbpedia')]
+    for c in cells:
+        if c is cells[i]: continue
+        for x, y in REPL:
+            c['source'] = c['source'].replace(x, y)
+
+if DS == 't2i':
+    INTRO = '''
+# Learned early stopping under query-distribution shift: Yandex Text-to-Image, weeks 3 to 5 in one run
+
+Tests the hypothesis that learned stopping gains most when queries come from a different distribution than the data. The base is the first 1M image embeddings (200-d, Se-ResNeXt-101) of Yandex Text-to-Image-1B; the queries are **text** embeddings (DSSM) from the same benchmark: 50k train/val/cal queries from its learn set and 1k test queries from its public query set. Text queries sit far from the image manifold, so per-query search difficulty is much more uneven than on SIFT1M or GIST1M, where queries and base come from one distribution. HNSW, Vamana and NSG at k = 1, 10 and 100.
+
+**Metric.** T2I is an inner-product benchmark and its vectors are not unit-norm, so normalizing them would change the answer. `tools/prepare_t2i_data.py` instead applies the exact MIPS-to-L2 reduction (base x -> [x, sqrt(M^2 - |x|^2)] / M, M = largest base norm; query q -> [q/|q|, 0]; both unit vectors in 201-d), after which squared L2 = 2 - 2 q.x/(|q| M): every L2 component returns exactly the inner-product neighbours. This notebook holds no pipeline code: it runs the repository's notebooks with [papermill](https://papermill.readthedocs.io), switched to T2I through environment variables.
+
+| Step | Notebook | Settings | Rough time (Lambda 1x A10, 30 vCPU) |
+|---|---|---|---|
+| 1 | `week3_graphs_traces.ipynb` | `ANN_DS=t2i`: HNSW (current Faiss), Vamana, NSG (GIST1M settings on the exact 200-NN graph), fixed-width sweeps, traces with a 65,536-evaluation cap | 45 to 90 min |
+| 2 | `week4_models.ipynb`, 3 runs | k = 10, 1, 100 with all 24 features; pooled graphs, 40k train queries per graph on Lambda, no transfer sets | ~40 to 60 min each (GPU) |
+| 3 | `week5_evaluation.ipynb` | all features into `results/week5_t2i/` (live timing at k = 1, 10, 100) | ~30 to 60 min |
+| 4 | zip | T2I tables, figures and executed notebooks to `ann_project/runs/t2i/t2i_results.zip` | seconds |
+
+**How to run.** On Lambda: `tools/lambda_t2i.sh` (data preparation, then this notebook). Every step is resumable: rerun and finished stages are skipped.
+'''
+    i = next(j for j, c in enumerate(cells) if c['source'].startswith('# Learned early stopping on GIST1M'))
+    cells[i]['source'] = INTRO.strip('\n')
+    REPL = [('gist_run.ipynb', 't2i_run.ipynb'), ("BRANCH = 'gist1m-learned-stopping'", "BRANCH = 't2i-learned-stopping'"),
+            ("WEEK4_RUNS = [(100, 'all'), (10, 'all'), (1, 'all'), (100, 'nobeam')]", "WEEK4_RUNS = [(10, 'all'), (1, 'all'), (100, 'all')]"),
+            ("WEEK5_RUNS = ['all', 'nobeam']", "WEEK5_RUNS = ['all']"),
+            ('GIST1M', 'T2I'), ('gist', 't2i')]
     for c in cells:
         if c is cells[i]: continue
         for x, y in REPL:
