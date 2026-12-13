@@ -155,8 +155,8 @@ if todo or need_knn:
         I_out = np.empty((len(Q), K), np.int32); D_out = np.empty((len(Q), K), np.float32)
         for s in range(0, len(Q), 1024):
             q = torch.from_numpy(Q[s:s + 1024]).to(dev)
-            dist = Bn[None, :] - 2 * q @ B.T + (q * q).sum(1, keepdim=True)
-            cand = torch.topk(dist, KC, dim=1, largest=False).indices.cpu().numpy()
+            dist = q @ B.T; dist.mul_(-2).add_(Bn[None, :]).add_((q * q).sum(1, keepdim=True))   # in place
+            cand = torch.topk(dist, KC, dim=1, largest=False).indices.cpu().numpy(); del dist
             diff = base[cand].astype(np.float64) - Q[s:s + 1024, None, :].astype(np.float64)
             dd = np.einsum('qkd,qkd->qk', diff, diff)
             order = np.lexsort((cand, dd), axis=1)[:, :K]
@@ -170,16 +170,18 @@ if todo or need_knn:
 
     # 4. exact kNN graph of the base for NSG (efanna .knng: per row uint32 K, then K uint32 ids; self excluded)
     if need_knn:
-        t = time.time(); KK, n = args.knn_k, len(base); bs = 2048 if dev == 'cuda' else 512
+        if dev == 'cuda': torch.cuda.empty_cache()
+        # 1,024 rows: one 1024 x 949k float32 block (3.9 GB) next to the 5.8 GB base, built in place
+        t = time.time(); KK, n = args.knn_k, len(base); bs = 1024 if dev == 'cuda' else 512
         with open(knn_path + '.part', 'wb') as f:
             for s in range(0, n, bs):
                 q = B[s:s + bs]
-                dist = Bn[None, :] - 2 * q @ B.T + Bn[s:s + bs, None]
+                dist = q @ B.T; dist.mul_(-2).add_(Bn[None, :]).add_(Bn[s:s + bs, None])
                 dist[torch.arange(len(q), device=dev), torch.arange(s, s + len(q), device=dev)] = float('inf')
-                nb = torch.topk(dist, KK, dim=1, largest=False).indices.to(torch.int32).cpu().numpy()
+                nb = torch.topk(dist, KK, dim=1, largest=False).indices.to(torch.int32).cpu().numpy(); del dist
                 rows = np.empty((len(nb), KK + 1), np.uint32); rows[:, 0] = KK; rows[:, 1:] = nb
                 rows.tofile(f)
-                if s // bs % 50 == 0: print(f'  knn {s:,}/{n:,} {time.time() - t:.0f}s', flush=True)
+                if s // bs % 100 == 0: print(f'  knn {s:,}/{n:,} {time.time() - t:.0f}s', flush=True)
         os.rename(knn_path + '.part', knn_path)
         print(f'exact {KK}-NN graph in {time.time() - t:.0f}s -> {knn_path}', flush=True)
     del B
