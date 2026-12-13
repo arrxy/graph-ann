@@ -329,3 +329,26 @@ for r in gg.itertuples():
     rows.append(f"{GNAME[r.graph]} & {', '.join(f'{k}={v}' for k, v in p.items()).replace('_', chr(92) + '_')} & {r.avg_out_degree:.1f} & "
                 f"{r.reachable_from_entry:.3f} & {r.build_minutes:.1f} \\\\")
 write("gist_graphs.tex", "\n".join(rows) + "\n")
+
+# ---------------------------------------------------------------- SIFT1M -> GIST1M transfer (results/transfer_sift_gist)
+# Distilled MLP, k = 100. Frozen: SIFT1M weights and thresholds. xsift: SIFT1M weights, threshold recalibrated on
+# GIST1M cal. renorm: xsift with feature mean/std recomputed on GIST1M train traces. Work: test distance evaluations at
+# the calibrated setting (offline replay); live: matched-recall speedup over fixed width (tools/transfer_matched_recall.py).
+FZ = pd.read_csv(RES / "transfer_sift_gist" / "frozen.csv")
+LM = pd.read_csv(RES / "transfer_sift_gist" / "live_matched_recall.csv")
+OPV = {v: pd.read_csv(RES / d / "operating_points.csv") for v, d in
+       [("native", "week5_gist"), ("xsift", "week5_gist_xsift"), ("renorm", "week5_gist_xsift_renorm")]}
+def op(v, gr, tgt, m):
+    o = OPV[v]; r = o[(o.k == 100) & (o.graph == gr) & (o.target == tgt) & (o.method == m) & o.train.isin(["pooled", "-"])]
+    return r.iloc[0] if len(r) and r.status.iloc[0] == "ok" else None
+rows = []
+for tgt in (0.95, 0.99):
+    for gr in GRAPHS:
+        nat, xs, rn, pt = (op("native", gr, tgt, "mlp_distilled"), op("xsift", gr, tgt, "mlp_distilled"),
+                           op("renorm", gr, tgt, "mlp_distilled"), op("native", gr, tgt, "patience"))
+        if nat is None or xs is None: continue
+        fz = FZ[(FZ.variant == "xsift") & (FZ.model == "mlp_distilled") & (FZ.graph == gr) & (FZ.target == tgt)].recall.iloc[0]
+        lm = LM[(LM.graph == gr) & (LM.target == tgt) & (LM.role == "distilled MLP, lean wide beam")].set_index("variant").matched
+        rows.append(f"{tgt:.2f} & {GNAME[gr]} & {fz:.3f} & {nat.ndis:,.0f} & {xs.ndis:,.0f} ({100 * (xs.ndis / nat.ndis - 1):+.1f}\\%) & "
+                    f"{rn.ndis:,.0f} & {pt.ndis:,.0f} & {lm['native']:.2f} & {lm['xsift']:.2f} \\\\")
+write("transfer_gist.tex", "\n".join(rows) + "\n")
