@@ -7,7 +7,7 @@ A distance costs 0.67 us here against 0.47 us on GIST1M (same CPU type).
 
 ## Matched-recall speedup of the distilled MLP rule over fixed width
 
-`matched_recall.csv` (from `tools/matched_recall.py --ds dbpedia`; report Tables 14-15, Figure 4):
+`matched_recall.csv` (from `tools/matched_recall.py --ds dbpedia`; report Tables 15-16, Figure 4):
 
 | k | DBpedia (1,536-d) | GIST1M (960-d) | DBpedia work vs fixed width |
 |---|---|---|---|
