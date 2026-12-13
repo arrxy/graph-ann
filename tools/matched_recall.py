@@ -39,6 +39,9 @@ for (k, gr, tgt), d in GL.groupby(['k', 'graph', 'target']):
                     mlp_recall=m.recall, mlp_ms=m.latency_us_mean / 1e3, met=m.recall >= tgt - 5e-4,
                     speedup_vs_calibrated=m.speedup_vs_fixed_width, matched_speedup=lat / m.latency_us_mean,
                     matched_work=m.ndis_mean / nd,
+                    # MLP recall below the lowest recall fixed width reaches (L >= k): no same-recall point, the
+                    # comparison is against fixed width's smallest admissible beam
+                    extrapolated=bool(m.recall < rc.min()),
                     best_baseline=b.method.iloc[0] if len(b) else None,
                     baseline_recall=b.recall.iloc[0] if len(b) else np.nan,
                     baseline_speedup=b.speedup_vs_fixed_width.iloc[0] if len(b) else np.nan))
@@ -48,5 +51,9 @@ pd.set_option('display.width', 200)
 print(T.round(3).to_string(index=False))
 print('\nmatched-recall speedup range per k:')
 for k, d in T.groupby('k'):
+    x = d[d.extrapolated]
+    if len(x):
+        print(f'  (k={k}: {len(x)} row(s) below fixed width\'s lowest recall, left out of the range)')
+    d = d[~d.extrapolated]
     print(f'  k={k}: {d.matched_speedup.min():.2f} to {d.matched_speedup.max():.2f}x '
           f'(work {d.matched_work.min():.2f} to {d.matched_work.max():.2f})')

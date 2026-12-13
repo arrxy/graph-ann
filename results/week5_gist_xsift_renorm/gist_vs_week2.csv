@@ -1,0 +1,35 @@
+source,protocol,k,graph,target,method,recall,latency_ms,fixed_latency_ms,latency_reduction_%,paper_reduction_%
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.95,Li et al. full-feature model,0.95,2.6316390329992374,3.443455879997168,23.327051153177663,17.57437070938216
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.96,Li et al. full-feature model,0.96,3.301208222997661,4.0410942998003065,18.178647015016868,21.634241245136188
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.97,Li et al. full-feature model,0.97,3.5210394717987583,4.95718349439735,28.958874850934812,30.009177118384834
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.98,Li et al. full-feature model,0.98,4.2810615988003065,6.701759433798907,36.12019927858594,39.10355486862442
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.99,Li et al. full-feature model,0.99,7.476563990599561,11.21800724419877,33.267800574507426,43.105158730158735
+"week 2 (li2020 graph, Li et al. fork)",artifact rerun (tuned on test),1,hnsw,0.999,Li et al. full-feature model,0.999,85.70309041249902,222.77354742699993,61.52594880783104,83.27958827801973
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.95,Li et al. full-feature model,0.95,2.7693397372010624,3.443455879997168,19.32710326837393,17.57437070938216
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.96,Li et al. full-feature model,0.96,3.1379242812041865,4.0410942998003065,22.27500008126306,21.634241245136188
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.97,Li et al. full-feature model,0.97,3.4353832475985655,4.95718349439735,30.719307472672376,30.009177118384834
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.98,Li et al. full-feature model,0.98,4.196789109599058,6.701759433798907,37.27862926244524,39.10355486862442
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.99,Li et al. full-feature model,0.99,7.056030915401925,11.21800724419877,37.17004182403906,43.105158730158735
+"week 2 (li2020 graph, Li et al. fork)","artifact rerun, released model",1,hnsw,0.999,Li et al. full-feature model,0.999,82.87843749600029,222.77354742699993,62.78927940538017,83.27958827801973
+"week 2 (li2020 graph, Li et al. fork)",held-out (tuned on calibration),1,hnsw,0.95,Li et al. full-feature model,0.958,3.0621259283975633,3.779324725001197,18.913194898863058,17.57437070938216
+"week 2 (li2020 graph, Li et al. fork)",held-out (tuned on calibration),1,hnsw,0.99,Li et al. full-feature model,0.994,11.83007431579872,15.78722074999805,25.08254293228031,43.105158730158735
+week 5 live,held-out (calibrated on cal),100,hnsw,0.95,fixed width (beam),0.9663700000000002,5.260281314,,0.0,
+week 5 live,held-out (calibrated on cal),100,hnsw,0.95,"MLP, distilled [pooled]",0.9497000000000001,4.868122488600001,,7.45509226581259,
+week 5 live,held-out (calibrated on cal),100,hnsw,0.95,"MLP, supervised [pooled]",0.9490599999999999,4.9848475998,,5.236102363326944,
+week 5 live,held-out (calibrated on cal),100,hnsw,0.95,patience (evals since last change),0.95018,4.423061176200001,,15.91588144861712,
+week 5 live,held-out (calibrated on cal),100,nsg,0.95,fixed width (beam),0.9617800000000001,3.4293898634000004,,0.0,
+week 5 live,held-out (calibrated on cal),100,nsg,0.95,"MLP, distilled [pooled]",0.9474600000000001,8.0702353564,,-135.32568992896378,
+week 5 live,held-out (calibrated on cal),100,nsg,0.95,"MLP, supervised [pooled]",0.9458300000000001,7.294371454399999,,-112.70172669047724,
+week 5 live,held-out (calibrated on cal),100,nsg,0.95,patience (evals since last change),0.94971,3.5034219014,,-2.158752458858748,
+week 5 live,held-out (calibrated on cal),100,nsg,0.99,fixed distance budget,0.9888800000000001,7.777531277000001,,6.002623992713185,
+week 5 live,held-out (calibrated on cal),100,nsg,0.99,fixed width (beam),0.9936600000000001,8.274200416400001,,0.0,
+week 5 live,held-out (calibrated on cal),100,nsg,0.99,"MLP, distilled [pooled]",0.9885100000000001,11.1024032998,,-34.180981134978516,
+week 5 live,held-out (calibrated on cal),100,nsg,0.99,"MLP, supervised [pooled]",0.99,9.604259322799999,,-16.07477266037376,
+week 5 live,held-out (calibrated on cal),100,vamana,0.95,fixed width (beam),0.9655199999999999,3.8711709036,,0.0,
+week 5 live,held-out (calibrated on cal),100,vamana,0.95,"MLP, distilled [pooled]",0.9532700000000001,8.815398801800002,,-127.71918422930159,
+week 5 live,held-out (calibrated on cal),100,vamana,0.95,"MLP, supervised [pooled]",0.9485699999999999,7.8387014778,,-102.48916085080073,
+week 5 live,held-out (calibrated on cal),100,vamana,0.95,patience (evals since last change),0.9489500000000001,3.6627093291999997,,5.384974716723079,
+week 5 live,held-out (calibrated on cal),100,vamana,0.99,fixed width (beam),0.9935700000000001,9.2510492548,,0.0,
+week 5 live,held-out (calibrated on cal),100,vamana,0.99,"MLP, distilled [pooled]",0.98975,11.335543723999999,,-22.532519412524344,
+week 5 live,held-out (calibrated on cal),100,vamana,0.99,"MLP, supervised [pooled]",0.98951,10.585095642799999,,-14.420487355072886,
+week 5 live,held-out (calibrated on cal),100,vamana,0.99,patience (evals since last change),0.99016,8.155978012799999,,11.837265285684339,

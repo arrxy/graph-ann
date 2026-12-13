@@ -329,3 +329,113 @@ for r in gg.itertuples():
     rows.append(f"{GNAME[r.graph]} & {', '.join(f'{k}={v}' for k, v in p.items()).replace('_', chr(92) + '_')} & {r.avg_out_degree:.1f} & "
                 f"{r.reachable_from_entry:.3f} & {r.build_minutes:.1f} \\\\")
 write("gist_graphs.tex", "\n".join(rows) + "\n")
+
+# ---------------------------------------------------------------- DBpedia-OpenAI-1M (weeks 3-5, results/week5_dbpedia)
+# Same matched-recall comparison as GIST1M (tools/matched_recall.py computes the same numbers). Where the MLP's test
+# recall is below the lowest recall fixed width reaches (L >= k, so k=100 at 0.95), there is no same-recall point:
+# the row is marked and left out of the ranges quoted in the text.
+def matched_table(ds):
+    L5 = pd.read_csv(RES / f"week5_{ds}" / "lean_latency_summary.csv")
+    E5 = pd.read_csv(RES / f"week5_{ds}" / "latency_summary.csv")
+    out = []
+    for (k, gr, tgt), d in L5.groupby(["k", "graph", "target"]):
+        fwl = d[d.method == "fixed_width"].iloc[0]
+        m = d[d.role == "distilled MLP, lean wide beam"].iloc[0]
+        c = pd.read_csv(RES / "week3" / f"{ds}_fixed_width_{gr}_test.csv").dropna(subset=[f"recall@{k}"]).sort_values("L")
+        i = int(np.argmin(np.abs(c.ndis.values - fwl.ndis_mean)))
+        scale = fwl.latency_us_mean / (c.latency_ms.iloc[i] * 1e3)
+        rc = c[f"recall@{k}"].values
+        lat = np.exp(np.interp(m.recall, rc, np.log(c.latency_ms.values * 1e3))) * scale
+        nd = np.exp(np.interp(m.recall, rc, np.log(c.ndis.values)))
+        b = E5[(E5.k == k) & (E5.graph == gr) & (E5.target == tgt) & (E5.role == "fastest baseline")]
+        out.append(dict(k=k, graph=gr, target=tgt, fw_recall=fwl.recall, fw_us=fwl.latency_us_mean, mlp_recall=m.recall,
+                        mlp_us=m.latency_us_mean, speedup=m.speedup_vs_fixed_width, matched=lat / m.latency_us_mean,
+                        matched_work=m.ndis_mean / nd, extrapolated=bool(m.recall < rc.min()),
+                        base=BNAME.get(b.method.iloc[0]) if len(b) else None,
+                        base_recall=b.recall.iloc[0] if len(b) else np.nan,
+                        base_speedup=b.speedup_vs_fixed_width.iloc[0] if len(b) else np.nan))
+    return pd.DataFrame(out).sort_values(["k", "target", "graph"],
+                                         key=lambda s: s.map(GRAPHS.index) if s.name == "graph" else s)
+
+
+dbp = matched_table("dbpedia")
+rows, last = [], None
+for r in dbp.itertuples():
+    if last is not None and r.k != last:
+        rows.append("\\midrule")
+    last = r.k
+    miss = "" if r.mlp_recall >= r.target - 5e-4 else "$^\\dagger$"
+    fwmiss = "" if r.fw_recall >= r.target - 5e-4 else "$^\\dagger$"
+    mt = f"{r.matched:.2f}$^\\ddagger$" if r.extrapolated else f"\\textbf{{{r.matched:.2f}}}"
+    base = f"{r.base_speedup:.2f} ({r.base}, {r.base_recall:.3f})" if isinstance(r.base, str) else "--"
+    rows.append(f"{r.k} & {GNAME[r.graph]} & {r.target:.2f} & {r.fw_recall:.3f}{fwmiss} & {r.fw_us / 1e3:.2f} & "
+                f"{r.mlp_recall:.3f}{miss} & {r.mlp_us / 1e3:.2f} & {r.speedup:.2f} & {mt} & "
+                f"{r.matched_work:.2f} & {base} \\\\")
+write("dbpedia_latency.tex", "\n".join(rows) + "\n")
+print(dbp[["k", "graph", "target", "speedup", "matched", "matched_work", "extrapolated"]].round(3).to_string(index=False))
+
+# per-k matched-recall range, GIST1M vs DBpedia (rows without a same-recall point left out)
+gist["extrapolated"] = False
+rows = []
+for k in (1, 10, 100):
+    cells = []
+    for T in (gist, dbp):
+        d = T[(T.k == k) & ~T.extrapolated]
+        cells += [f"{d.matched.min():.2f}--{d.matched.max():.2f}", f"{d.matched.median():.2f}",
+                  f"{d.matched_work.min():.2f}--{d.matched_work.max():.2f}"]
+    rows.append(f"{k} & " + " & ".join(cells) + " \\\\")
+write("dbpedia_vs_gist.tex", "\n".join(rows) + "\n")
+
+# DBpedia graphs (NSG is built on the exact 200-NN graph, so the NN-Descent parameters are unused)
+gg = pd.read_csv(RES / "week3" / "dbpedia_graphs.csv")
+rows = []
+for r in gg.itertuples():
+    p = json.loads(r.params)
+    if r.graph == "nsg":
+        p = {"kNN": f"exact {p['K']}-NN", "L": p["L"], "R": p["R"], "C": p["C"]}
+    rows.append(f"{GNAME[r.graph]} & {', '.join(f'{k}={v}' for k, v in p.items()).replace('kNN=', '').replace('_', chr(92) + '_')} & "
+                f"{r.avg_out_degree:.1f} & {r.reachable_from_entry:.3f} & {r.build_minutes:.1f} \\\\")
+write("dbpedia_graphs.tex", "\n".join(rows) + "\n")
+
+# figure: matched-recall speedup against k, DBpedia (solid) and GIST1M (dashed)
+fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.6), sharey=True)
+for ax, tgt in zip(axes, (0.95, 0.99)):
+    for gr in GRAPHS:
+        s = dbp[(dbp.graph == gr) & (dbp.target == tgt) & ~dbp.extrapolated].sort_values("k")
+        ax.plot(s.k, s.matched, marker="o", ms=4, lw=1.5, color=GCOL[gr], label=f"{GNAME[gr]}, DBpedia")
+        s = gist[(gist.graph == gr) & (gist.target == tgt)].sort_values("k")
+        ax.plot(s.k, s.matched, marker="s", ms=3, lw=1.0, ls="--", alpha=0.55, color=GCOL[gr], label=f"{GNAME[gr]}, GIST1M")
+    ax.axhline(1.0, color="0.4", lw=0.8, ls=":")
+    ax.set_xscale("log")
+    ax.set_xticks([1, 10, 100])
+    ax.set_xticklabels(["1", "10", "100"])
+    ax.set_xlabel("k")
+    ax.set_title(f"target recall@k {tgt}", fontsize=9)
+    ax.grid(alpha=0.3, lw=0.5)
+axes[0].set_ylabel("speedup over fixed width\nat matched recall")
+axes[1].legend(frameon=False, fontsize=6, ncol=2)
+fig.tight_layout()
+fig.savefig(FIG / "dbpedia_speedup_vs_k.pdf", bbox_inches="tight")
+print("wrote", FIG / "dbpedia_speedup_vs_k.pdf")
+# ---------------------------------------------------------------- SIFT1M -> GIST1M transfer (results/transfer_sift_gist)
+# Distilled MLP, k = 100. Frozen: SIFT1M weights and thresholds. xsift: SIFT1M weights, threshold recalibrated on
+# GIST1M cal. renorm: xsift with feature mean/std recomputed on GIST1M train traces. Work: test distance evaluations at
+# the calibrated setting (offline replay); live: matched-recall speedup over fixed width (tools/transfer_matched_recall.py).
+FZ = pd.read_csv(RES / "transfer_sift_gist" / "frozen.csv")
+LM = pd.read_csv(RES / "transfer_sift_gist" / "live_matched_recall.csv")
+OPV = {v: pd.read_csv(RES / d / "operating_points.csv") for v, d in
+       [("native", "week5_gist"), ("xsift", "week5_gist_xsift"), ("renorm", "week5_gist_xsift_renorm")]}
+def op(v, gr, tgt, m):
+    o = OPV[v]; r = o[(o.k == 100) & (o.graph == gr) & (o.target == tgt) & (o.method == m) & o.train.isin(["pooled", "-"])]
+    return r.iloc[0] if len(r) and r.status.iloc[0] == "ok" else None
+rows = []
+for tgt in (0.95, 0.99):
+    for gr in GRAPHS:
+        nat, xs, rn, pt = (op("native", gr, tgt, "mlp_distilled"), op("xsift", gr, tgt, "mlp_distilled"),
+                           op("renorm", gr, tgt, "mlp_distilled"), op("native", gr, tgt, "patience"))
+        if nat is None or xs is None: continue
+        fz = FZ[(FZ.variant == "xsift") & (FZ.model == "mlp_distilled") & (FZ.graph == gr) & (FZ.target == tgt)].recall.iloc[0]
+        lm = LM[(LM.graph == gr) & (LM.target == tgt) & (LM.role == "distilled MLP, lean wide beam")].set_index("variant").matched
+        rows.append(f"{tgt:.2f} & {GNAME[gr]} & {fz:.3f} & {nat.ndis:,.0f} & {xs.ndis:,.0f} ({100 * (xs.ndis / nat.ndis - 1):+.1f}\\%) & "
+                    f"{rn.ndis:,.0f} & {pt.ndis:,.0f} & {lm['native']:.2f} & {lm['xsift']:.2f} \\\\")
+write("transfer_gist.tex", "\n".join(rows) + "\n")
