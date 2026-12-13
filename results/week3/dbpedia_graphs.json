@@ -1,0 +1,79 @@
+{
+  "hnsw": {
+    "dataset": "dbpedia",
+    "graph": "hnsw",
+    "n": 949000,
+    "entry_point": 118295,
+    "avg_out_degree": 26.082120126448892,
+    "max_out_degree": 32,
+    "min_out_degree": 1,
+    "zero_out_degree_nodes": 0,
+    "reachable_from_entry": 0.9999789251844047,
+    "builder": "faiss IndexHNSWFlat 1.16.1",
+    "params": {
+      "M": 16,
+      "efConstruction": 500
+    },
+    "build_seconds": 325.3691027164459,
+    "threads": 30,
+    "max_level": 5,
+    "graph_file": "/home/ubuntu/ann_project/indexes/dbpedia_hnsw_M16_efc500.faissindex",
+    "seed": "Faiss default level RNG (seed 12345); multi-threaded insertion is not deterministic"
+  },
+  "vamana": {
+    "dataset": "dbpedia",
+    "graph": "vamana",
+    "n": 949000,
+    "entry_point": 866734,
+    "avg_out_degree": 59.85901896733404,
+    "max_out_degree": 64,
+    "min_out_degree": 1,
+    "zero_out_degree_nodes": 0,
+    "reachable_from_entry": 0.9999936775553214,
+    "builder": "DiskANN build_memory_index (cpp_main 78256bbab4)",
+    "params": {
+      "R": 64,
+      "L": 125,
+      "alpha": 1.2
+    },
+    "build_seconds": 226.86433672904968,
+    "threads": 30,
+    "header": {
+      "max_degree": 64,
+      "start": 866734
+    },
+    "graph_file": "/home/ubuntu/ann_project/indexes/dbpedia_vamana_R64_L125_a1.2",
+    "seed": "not settable; parallel build is not deterministic"
+  },
+  "nsg": {
+    "dataset": "dbpedia",
+    "graph": "nsg",
+    "n": 949000,
+    "entry_point": 866734,
+    "avg_out_degree": 41.134167544783985,
+    "max_out_degree": 70,
+    "min_out_degree": 2,
+    "zero_out_degree_nodes": 0,
+    "reachable_from_entry": 1.0,
+    "builder": "efanna_graph test_nndescent 6d741ad44a + nsg test_nsg_index 5ec8fadf6a",
+    "params": {
+      "K": 200,
+      "L_knn": 200,
+      "iters": 10,
+      "S": 10,
+      "R_knn": 100,
+      "L": 60,
+      "R": 70,
+      "C": 500
+    },
+    "nsg_seconds": 583.8461425304413,
+    "threads": 30,
+    "knn_source": "exact 200-NN graph (/home/ubuntu/ann_project/indexes/dbpedia_exact_knn_K200.knng, tools/prepare_dbpedia_data.py)",
+    "header": {
+      "width": 70,
+      "ep": 866734
+    },
+    "graph_file": "/home/ubuntu/ann_project/indexes/dbpedia_nsg_L60_R70_C500.nsg",
+    "seed": "C rand() default seed; OpenMP build is not deterministic"
+  }
+}
