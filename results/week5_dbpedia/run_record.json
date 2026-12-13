@@ -1,0 +1,126 @@
+{
+  "smoke": false,
+  "datasets": [
+    "dbpedia"
+  ],
+  "graphs": [
+    "hnsw",
+    "vamana",
+    "nsg"
+  ],
+  "ks": {
+    "sift": [
+      1,
+      10,
+      100
+    ],
+    "gist": [
+      1,
+      10,
+      100
+    ],
+    "dbpedia": [
+      1,
+      10,
+      100
+    ]
+  },
+  "targets": [
+    0.95,
+    0.99
+  ],
+  "primary": [
+    "dbpedia",
+    100,
+    0.95
+  ],
+  "live_scope": {
+    "dbpedia": [
+      100,
+      10,
+      1
+    ]
+  },
+  "live_graphs": true,
+  "smoke_latency": false,
+  "repeats": 5,
+  "warmup": 100,
+  "costs": {
+    "dbpedia": {
+      "feature_us": 0.4,
+      "model_us": {
+        "li_budget": 2.0,
+        "lgbm_retarget": 2.0,
+        "darth_recall": 2.0,
+        "lgbm_gain": 2.0,
+        "teacher": 120.0,
+        "mlp_sup": 0.70336,
+        "mlp_distilled": 0.70747
+      },
+      "source": "MLP: week-4 C++ timing; others: default estimate"
+    }
+  },
+  "dist_cost": {
+    "dbpedia/k1/hnsw": [
+      0.0,
+      0.6708580042946238,
+      "fit to fixed-width timings"
+    ],
+    "dbpedia/k1/nsg": [
+      0.0,
+      0.6533876715961053,
+      "fit to fixed-width timings"
+    ],
+    "dbpedia/k1/vamana": [
+      0.0,
+      0.690239753396694,
+      "fit to fixed-width timings"
+    ],
+    "dbpedia/k10/hnsw": [
+      0.0,
+      0.6708580042946238,
+      "fit to fixed-width timings"
+    ],
+    "dbpedia/k10/nsg": [
+      0.0,
+      0.6533876715961053,
+      "fit to fixed-width timings"
+    ],
+    "dbpedia/k10/vamana": [
+      0.0,
+      0.690239753396694,
+      "fit to fixed-width timings"
+    ],
+    "dbpedia/k100/hnsw": [
+      0.0,
+      0.6778348407209063,
+      "fit to fixed-width timings"
+    ],
+    "dbpedia/k100/nsg": [
+      0.0,
+      0.6605619967068747,
+      "fit to fixed-width timings"
+    ],
+    "dbpedia/k100/vamana": [
+      0.0,
+      0.6993970499387349,
+      "fit to fixed-width timings"
+    ]
+  },
+  "inputs_present": 9,
+  "stage_times_s": {
+    "A. operating points": 19.9,
+    "B. transfer": 19.5,
+    "C. oracle": 0.5,
+    "E. live latency": 515.6,
+    "E. hypothesis tests": 1.0,
+    "G. hybrid calibration": 36.9,
+    "G. lean live latency": 953.0
+  },
+  "cpu": "Model name:                              Intel(R) Xeon(R) Platinum 8358 CPU @ 2.60GHz",
+  "cores": 30,
+  "python": "3.12.3",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "finished": "2026-12-13 19:28:40"
+}
