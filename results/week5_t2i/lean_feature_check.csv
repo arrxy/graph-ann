@@ -1,0 +1,10 @@
+ds,k,graph,checkpoints,max_abs_diff
+t2i,100,hnsw,84970,0.0
+t2i,100,vamana,121099,0.0
+t2i,100,nsg,105738,0.0
+t2i,10,hnsw,84970,0.0
+t2i,10,vamana,121099,0.0
+t2i,10,nsg,105738,0.0
+t2i,1,hnsw,84970,0.0
+t2i,1,vamana,121099,0.0
+t2i,1,nsg,105738,0.0

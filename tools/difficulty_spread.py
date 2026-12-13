@@ -3,7 +3,7 @@ stopping gain grows with that spread (the query-distribution-mismatch hypothesis
 
 A query's difficulty is its oracle stopping work: the base-layer distance evaluations a best-first search (beam
 2,048, same traversal for every graph) needs before it has found the target share of its exact top-k (0.95 at
-k = 10 and 100, all of it at k = 1; week 3's definition). Spread is scale-free: p90/p10, p95/p50 and p99/p50 of
+k = 100, 0.9 at k = 10, all of it at k = 1; week 3's definition). Spread is scale-free: p90/p10, p95/p50 and p99/p50 of
 that work, so a 200-d dataset and a 960-d one compare directly. Queries that never reach the target within the
 trace's work cap count at the cap, which makes the traces' spread a lower bound when `reached` is well below 1.
 
@@ -27,6 +27,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--root', default=str(Path('~/ann_project').expanduser()), help='ann_project root (for traces)')
 ap.add_argument('--results', default=str(Path(__file__).resolve().parents[1] / 'results'))
 ap.add_argument('--ds', default='sift,gist,dbpedia,t2i')
+ap.add_argument('--summary-only', action='store_true', help='ignore traces: same source for every dataset')
 ap.add_argument('--out', default=None, help='output folder (default RESULTS/difficulty_spread)')
 a = ap.parse_args()
 RES, ROOT = Path(a.results), Path(a.root)
@@ -39,7 +40,7 @@ def find(rel):
 OUT = Path(a.out) if a.out else RES / 'difficulty_spread'
 OUT.mkdir(parents=True, exist_ok=True)
 LABEL = {'sift': 'SIFT1M', 'gist': 'GIST1M', 'dbpedia': 'DBpedia-OpenAI-1M', 't2i': 'Yandex T2I-1M (text -> image)'}
-TARGET = {1: 1.0, 10: 0.95, 100: 0.95}
+TARGET = {1: 1.0, 10: 0.9, 100: 0.95}      # week 3's oracle targets (trace_summary.csv)
 GRAPHS, KS = ['hnsw', 'vamana', 'nsg'], [1, 10, 100]
 
 
@@ -61,7 +62,7 @@ for ds in a.ds.split(','):
         for k in KS:
             r = dict(ds=ds, dataset=LABEL.get(ds, ds), graph=g, k=k, target=TARGET[k])
             tp = ROOT / 'traces' / 'week3' / ds / g / f'k{k}' / 'test.npz'
-            if tp.exists():
+            if tp.exists() and not a.summary_only:
                 w = oracle_work(tp, k); ok = np.isfinite(w)
                 cap = json.load(open(tp.with_suffix('.json'))).get('cap', np.nan) if tp.with_suffix('.json').exists() else np.nan
                 # queries that never reach the target count at the work cap (a lower bound), so a dataset with
