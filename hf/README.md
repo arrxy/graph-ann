@@ -118,7 +118,7 @@ training-split targets for distillation are 5-fold out-of-fold predictions. Ligh
 
 **GIST1M, DBpedia-OpenAI-1M, T2I** (k = 1, 10, 100): same traversal and features, beam 2048, cap 65,536
 evaluations. HNSW built with current Faiss (M = 16), NSG on an exact or EFANNA kNN graph with the NSG authors' GIST1M
-settings (L 60, R 70, C 500), Vamana as for SIFT1M. GIST1M uses 40k training queries from the learn set; DBpedia
+settings (L 60, R 70, C 500), and Vamana. GIST1M uses 40k training queries from the learn set; DBpedia
 holds out a 50k learn pool (40k train / 5k val / 5k cal) and 1k test queries from the 1M entities (seed 2026);
 T2I uses the first 50k official learn text queries and the first 1k public text queries as test, so the queries
 come from a different distribution (text) than the base (images). Same training recipe as SIFT1M.
