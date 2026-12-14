@@ -1,0 +1,24 @@
+{
+ "smoke": false,
+ "threads": [
+  1,
+  4,
+  8,
+  16,
+  30
+ ],
+ "repeats": 3,
+ "min_seconds": 2.0,
+ "module_tag": "4a3cf971e72ffe9a",
+ "cpu_count": 30,
+ "lscpu": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           46 bits physical, 57 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  30\nOn-line CPU(s) list:                     0-29\nVendor ID:                               GenuineIntel\nModel name:                              Intel(R) Xeon(R) Platinum 8358 CPU @ 2.60GHz\nCPU family:                              6\nModel:                                   106\nThread(s) per core:                      1\nCore(s) per socket:                      1\nSocket(s):                               30\nStepping:                                6\nBogoMIPS:                                5187.90\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology cpuid tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves wbnoinvd arat vnmi avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq la57 rdpid fsrm md_clear arch_capabilities\nVirtualization:                          VT-x\nHypervisor vendor:                       KVM\nVirtualization type:                     full\nL1d cache:                               960 KiB (30 instances)\nL1i cache:                               960 KiB (30 instances)\nL2 cache:                                120 MiB (30 instances)\nL3 cache:                                480 MiB (30 instances)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-29\nVulnerability Gather data sampling:      Unknown: Dependent on hypervisor status\nVulnerability Indirect target selection: Mitigation; Aligned branch/return thunks\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Vulnerable: Clear CPU buffers attempted, no microcode; SMT Host state unknown\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS SW sequence; BHI SW loop, KVM SW loop\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Mitigation; TSX disabled\nVulnerability Vmscape:                   Not affected\n",
+ "platform": "Linux-6.8.0-155-generic-x86_64-with-glibc2.39",
+ "inputs": {
+  "gist": "/home/ubuntu/ann_project/results/week5_gist/lean_latency_summary.csv",
+  "dbpedia": "/home/ubuntu/ann_project/results/week5_dbpedia/lean_latency_summary.csv",
+  "sift": "/home/ubuntu/graph-ann-throughput/results/week5/lean_latency_summary.csv"
+ },
+ "omp_env": {},
+ "minutes": 181.7,
+ "date": "2026-12-14 01:16 UTC"
+}
