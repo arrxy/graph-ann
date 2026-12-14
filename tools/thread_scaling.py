@@ -305,13 +305,16 @@ def time_block(gb, G, Q, k, cap, cfgs, nd_ref, threads, mode_batches, repeats, m
 
 
 # ------------------------------------------------------------------------------------------------ analysis
-def interp_at(x, xs, ys):
+def interp_at(x, xs, ys, larger_is_better=True):
     """log-linear interpolation of ys over xs (recall) at x; NaN outside the measured range."""
     o = np.argsort(xs); xs, ys = np.asarray(xs)[o], np.asarray(ys)[o]
     if len(xs) < 2 or x < xs[0] - 1e-12 or x > xs[-1] + 1e-12:
         return np.nan
-    xs, idx = np.unique(xs, return_index=True)          # equal recall at two widths: keep the smaller width
-    return float(np.exp(np.interp(x, xs, np.log(ys[idx]))))
+    # equal recall at two widths (recall moves in steps of 1/(nq k)): keep the faster point, i.e. the smaller width
+    # for QPS. Callers pass larger_is_better=False for latencies, where the smaller value is the faster point.
+    u = np.unique(xs)
+    best = [ys[xs == v].max() if larger_is_better else ys[xs == v].min() for v in u]
+    return float(np.exp(np.interp(x, u, np.log(best))))
 
 
 def analyse(R, P, bw, out):
@@ -335,10 +338,10 @@ def analyse(R, P, bw, out):
         fw = d[d.family == 'fixed_width']
         for _, m in d[d.family != 'fixed_width'].iterrows():
             q = interp_at(m.recall, fw.recall, fw.qps)
-            p99 = interp_at(m.recall, fw.recall, fw.lat_p99_us)
-            p50 = interp_at(m.recall, fw.recall, fw.lat_p50_us)
-            ndis = interp_at(m.recall, fw.recall, fw.ndis_mean)
-            bwm = interp_at(m.recall, fw.recall, fw.batch_wall_mean_ms) if fw.batch_wall_mean_ms.notna().all() else np.nan
+            p99 = interp_at(m.recall, fw.recall, fw.lat_p99_us, False)
+            p50 = interp_at(m.recall, fw.recall, fw.lat_p50_us, False)
+            ndis = interp_at(m.recall, fw.recall, fw.ndis_mean, False)
+            bwm = interp_at(m.recall, fw.recall, fw.batch_wall_mean_ms, False) if fw.batch_wall_mean_ms.notna().all() else np.nan
             rows.append({**dict(zip(['ds', 'k', 'graph', 'threads', 'mode', 'batch'], key)), 'rule': m.family, 'target': m.target,
                          'L': m.L, 'recall': m.recall, 'qps': m.qps, 'fw_qps_at_recall': q, 'speedup_equal_recall': m.qps / q,
                          'work_vs_fw_equal_recall': m.ndis_mean / ndis, 'p50_us': m.lat_p50_us, 'fw_p50_us_at_recall': p50,
@@ -457,8 +460,15 @@ def main():
     ap.add_argument('--min-seconds', type=float, default=2.0, help='wall time per measurement (rounds over the queries)')
     ap.add_argument('--out', default=None, help='default: <repo>/results/throughput (smoke: <root>/results/throughput)')
     ap.add_argument('--smoke', action='store_true')
+    ap.add_argument('--reanalyse', default=None, help='results dir of a finished run: recompute tables and figures only')
     a = ap.parse_args()
     root = os.path.abspath(os.path.expanduser(a.root))
+    if a.reanalyse:
+        d = a.reanalyse
+        R, P, bw = pd.read_csv(f'{d}/runs.csv.gz'), pd.read_csv(f'{d}/pilot.csv'), pd.read_csv(f'{d}/stream_triad.csv')
+        agg, E = analyse(R, P, bw, d)
+        plots(agg, E, d, sorted(R.threads.unique()))
+        return
     if a.smoke:
         make_smoke(root); a.ds = 'toy'
     out = a.out or (f'{root}/results/throughput' if a.smoke else f'{REPO}/results/throughput')
