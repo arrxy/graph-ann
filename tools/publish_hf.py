@@ -82,6 +82,7 @@ def main():
     ap.add_argument('--models', help='one set dir, e.g. .../models/sift/k100 (repo path = its last two parts)')
     ap.add_argument('--private', action='store_true')
     ap.add_argument('--no-results', action='store_true', help='upload only the models, not card/code/results')
+    ap.add_argument('--skip-models', action='store_true', help='upload only card/code/results (models already there)')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -113,8 +114,9 @@ def main():
     from huggingface_hub import CommitOperationAdd, HfApi
     api = HfApi()
     api.create_repo(a.repo, repo_type='model', private=a.private, exist_ok=True)
-    api.upload_folder(repo_id=a.repo, folder_path=a.root, allow_patterns=patterns,
-                      commit_message=f'Stopping models ({", ".join(sets)}): weights, configs, calibration')
+    if not a.skip_models:
+        api.upload_folder(repo_id=a.repo, folder_path=a.root, allow_patterns=patterns,
+                          commit_message=f'Stopping models ({", ".join(sets)}): weights, configs, calibration')
     if not a.no_results:
         ops = [CommitOperationAdd(path_in_repo=dst, path_or_fileobj=os.path.join(here, src))
                for src, dst in list(EXTRA.items()) + res]

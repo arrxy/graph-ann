@@ -12,7 +12,6 @@ datasets:
   - SIFT1M
   - GIST1M
   - KShivendu/dbpedia-entities-openai-1M
-  - Yandex Text-to-Image-1B
 metrics:
   - recall
 ---
