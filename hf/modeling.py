@@ -2,10 +2,13 @@
 
     from huggingface_hub import snapshot_download
     root = snapshot_download('ar10067/graph-ann-learned-stopping')
-    mlp = load_mlp(f'{root}/sift/k100/mlp_distilled/pooled')
+    mlp = load_mlp(f'{root}/gist/k10/mlp_distilled/pooled')     # {ds}/k{k}/{model}/{train_set}
     y = mlp.predict_raw(raw_feats)          # raw_feats: float32 [B, 24] in docs/trace_schema.md order
+
+Folders with only mlp.bin (gist/k100_xsift*, the SIFT1M weights with SIFT or GIST normalisation) load the same way.
 """
 import json
+import os
 import numpy as np
 import torch
 from torch import nn
@@ -68,7 +71,33 @@ class Teacher(nn.Module, _Norm):
         return self(torch.from_numpy(x), torch.from_numpy(pad))[0].numpy()
 
 
+def load_mlp_bin(path):
+    """Load the packed C++ format (cpp/mlp_student.hpp): weights plus transform codes, mean and 1/std."""
+    b = open(path, 'rb').read()
+    assert b[:4] == b'MLPS', path
+    ver, n_in, h1, h2, n_out = np.frombuffer(b, np.int32, 5, 4)
+    assert (ver, n_in, h1, h2, n_out) == (1, 24, 32, 16, 2), path
+    off = 24
+    codes = np.frombuffer(b, np.int32, n_in, off).tolist(); off += 4 * n_in
+    f = np.frombuffer(b, np.float32, offset=off)
+    sizes = [n_in, n_in, h1 * n_in, h1, h2 * h1, h2, n_out * h2, n_out, n_out]
+    parts, i = [], 0
+    for n in sizes:
+        parts.append(f[i:i + n].copy()); i += n
+    assert i == len(f), path
+    mean, inv_std, W1, b1, W2, b2, W3, b3, _ = parts
+    m = MLP()
+    for lin, W, bias, shape in [(m.net[0], W1, b1, (h1, n_in)), (m.net[2], W2, b2, (h2, h1)), (m.net[4], W3, b3, (n_out, h2))]:
+        lin.weight.data = torch.from_numpy(W.reshape(shape)); lin.bias.data = torch.from_numpy(bias)
+    with np.errstate(divide='ignore'):       # inv_std 0 marks a feature switched off (std = inf)
+        std = np.where(inv_std > 0, 1 / inv_std, np.inf)
+    m._set_norm({'transform': codes, 'mean': mean, 'std': std}); m.eval()
+    return m
+
+
 def load_mlp(d):
+    if not os.path.exists(f'{d}/mlp.pt'):
+        return load_mlp_bin(f'{d}/mlp.bin')
     cfg = json.load(open(f'{d}/config.json'))
     m = MLP(); m.load_state_dict(torch.load(f'{d}/mlp.pt', map_location='cpu')); m.eval(); m._set_norm(cfg['norm'])
     return m
