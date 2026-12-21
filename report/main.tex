@@ -53,7 +53,7 @@ This project asks three questions, as set out in the proposal:
   \item All code, results and trained models, released openly.
 \end{itemize}
 
-Section~\ref{sec:related} reviews related work, Section~\ref{sec:setup} describes data, graphs and traces, Section~\ref{sec:replication} reports the replication, Section~\ref{sec:models} the stopping models, and Section~\ref{sec:eval} the held-out evaluation on SIFT1M. Sections~\ref{sec:gist}, \ref{sec:dbpedia} and~\ref{sec:t2i} repeat the study on GIST1M, on DBpedia-OpenAI-1M text embeddings and on text queries against image embeddings, and Section~\ref{sec:throughput} measures multi-threaded and batched throughput. Section~\ref{sec:discussion} discusses limitations and deviations from the proposal, and Section~\ref{sec:conclusion} concludes. All code and results are in the project repository (\url{https://github.com/arrxy/graph-ann}), and the trained models are on Hugging Face (\url{https://huggingface.co/ar10067/graph-ann-learned-stopping}). Every number below is read from the CSV files under \texttt{results/} by \texttt{report/make\_assets.py}.
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:setup} describes data, graphs and traces, Section~\ref{sec:compute} the compute used, Section~\ref{sec:replication} reports the replication, Section~\ref{sec:models} the stopping models, and Section~\ref{sec:eval} the held-out evaluation on SIFT1M. Sections~\ref{sec:gist}, \ref{sec:dbpedia} and~\ref{sec:t2i} repeat the study on GIST1M, on DBpedia-OpenAI-1M text embeddings and on text queries against image embeddings, and Section~\ref{sec:throughput} measures multi-threaded and batched throughput. Section~\ref{sec:discussion} discusses limitations and deviations from the proposal, and Section~\ref{sec:conclusion} concludes. All code and results are in the project repository (\url{https://github.com/arrxy/graph-ann}), and the trained models are on Hugging Face (\url{https://huggingface.co/ar10067/graph-ann-learned-stopping}). Every number below is read from the CSV files under \texttt{results/} by \texttt{report/make\_assets.py}.
 
 \section{Related work}
 \label{sec:related}
@@ -107,6 +107,38 @@ Work (5) & evaluations so far, expansions, frontier size, evaluations since the 
 Shape (6) & closest result, results at ranks $\lceil k/4\rceil$, $\lceil k/2\rceil$, $\lceil 3k/4\rceil$, closest unexpanded candidate, entry node, each divided by $d_k$ \\
 Scale (4) & $d_k$, entry distance, cumulative top-$k$ insertions, evaluations per expansion \\
 History (9) & relative change of $d_k$, top-$k$ turnover, and missing-lag flags at lags 1, 2 and 4 checkpoints \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Compute}
+\label{sec:compute}
+
+The project used two kinds of machines: Google Colab for the main study on SIFT1M and the GIST1M replication, and one rented Lambda Cloud VM with an NVIDIA A10 GPU for the extensions to GIST1M, DBpedia-OpenAI-1M and T2I and for the thread-scaling runs. Table~\ref{tab:compute} lists which runtime each stage used.
+
+\paragraph{Google Colab.} Weeks 1 to 5 ran as Colab notebooks that keep data, indexes, traces and models on Google Drive, so a stage can resume on a new runtime. Ground truth and the week-1 HNSW baseline ran on a High-RAM runtime with a T4 GPU. The Li et al.\ replication (Section~\ref{sec:replication}), the graph builds and the trace collection ran on CPU runtimes. The stopping models were trained on an L4 GPU: one teacher fold takes 247\,s and the pooled training pass about 40 minutes. The cross-graph transfer pass needed a High-RAM runtime. The SIFT1M held-out evaluation and live timing (Section~\ref{sec:eval}) ran single-threaded on a Colab CPU runtime (Intel Xeon @ 2.20\,GHz).
+
+\paragraph{Lambda Cloud.} The GIST1M, DBpedia and T2I runs (Sections~\ref{sec:gist}--\ref{sec:t2i}), the SIFT1M-to-GIST1M transfer and the thread-scaling runs (Section~\ref{sec:throughput}) used one Lambda Cloud VM with an NVIDIA A10 GPU (24\,GB) and 30 vCPUs (Intel Xeon Platinum 8358 @ 2.60\,GHz). The GPU computed exact ground truth and $k$-NN graphs and trained the models; graph builds, trace collection and all timing ran on the CPU. Each dataset took one session: about 5 hours for GIST1M, 3.5 hours for DBpedia and 2.5 hours for T2I. The VM's STREAM triad bandwidth is 156\,GB/s.
+
+\paragraph{Timing.} All latencies except those in Section~\ref{sec:throughput} are single-thread, with timing repeats interleaved in shuffled order within one run. Absolute times differ between sessions on shared VMs (by up to 15\% on Colab), so the report compares methods only within one run on one machine.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Compute used for each stage.}
+\label{tab:compute}
+\begin{tabular}{l l l}
+\toprule
+Stage & Platform & Hardware \\
+\midrule
+Ground truth, HNSW baseline (SIFT1M) & Colab & T4 GPU, High-RAM \\
+Li et al.\ replication (GIST1M) & Colab & CPU runtime \\
+Graph builds and traces (SIFT1M) & Colab & CPU runtime \\
+Stopping models (SIFT1M) & Colab & L4 GPU; High-RAM for transfer \\
+Evaluation and live timing (SIFT1M) & Colab & CPU runtime, 1 thread \\
+GIST1M, DBpedia, T2I (weeks 3--5) & Lambda Cloud & A10 GPU, 30 vCPUs \\
+SIFT1M-to-GIST1M transfer & Lambda Cloud & A10 GPU, 30 vCPUs \\
+Multi-threaded and batched search & Lambda Cloud & 30 vCPUs, 1--30 threads \\
 \bottomrule
 \end{tabular}
 \end{table}
